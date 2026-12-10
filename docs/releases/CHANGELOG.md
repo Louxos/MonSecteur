@@ -20,6 +20,23 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.2.0] — 2026-12-10
+
+### Ajouté
+
+- **Données locales publiées** : sur chaque page de résultats (et chaque fiche d'école ou de lycée), MonSecteur interroge désormais le catalogue officiel data.gouv.fr et affiche les jeux de données de sectorisation publiés pour la commune (mairie, département, intercommunalité) avec leur organisation et licence — et un lien vers la recherche data.gouv si rien n'est trouvé. Fini le « on ne sait pas » sec : quand une source locale existe, elle est montrée.
+- **Tracé indicatif des voies du secteur** sur la carte des résultats d'adresse : quand le collège de secteur est confirmé, un bouton discret « Tracer les voies du secteur sur la carte » géocode les voies du rattachement officiel (12 premières, limite de débit respectée) et les dessine en pointillés rouges.
+- **Distinction sur la carte** entre les collèges de secteur **certains** (vert, « C ») et les **secteurs partagés** (ambre, « ? », « à confirmer ») : un choix entre plusieurs collèges n'est jamais présenté comme une certitude. Légende mise à jour.
+- **Carte plus robuste** : recalcul de taille après affichage (fin des fonds grisés), message discret en cas d'échec de tuiles, tracé dans une couche dédiée (retracer efface l'ancien au lieu d'empiler), bouton de traçage de la fiche reutilisable.
+
+### Modifié
+
+- Boutons de la fiche établissement remplacés par des liens typographiques compacts (chips) : Site officiel, Fiche ONISEP, Établissements de la commune, Contacter votre DSDEN (lycées).
+
+### Corrigé
+
+- Tests : 57 passants (nouveaux tests du filtre de jeux de données et de l'URL de recherche data.gouv).
+
 ## [0.1.2] — 2026-12-10
 
 ### Modifié
@@ -72,7 +89,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.1.2...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Louxos/MonSecteur/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Louxos/MonSecteur/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Louxos/MonSecteur/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Louxos/MonSecteur/releases/tag/v0.1.0

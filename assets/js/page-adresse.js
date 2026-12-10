@@ -7,7 +7,13 @@
  * « secteur » déduit de la proximité.
  */
 
-import { searchAddresses, schoolsInCommune, sectorRecordsForCommune } from './api.js';
+import {
+  searchAddresses,
+  schoolsInCommune,
+  sectorRecordsForCommune,
+  searchLocalSectorDatasets,
+} from './api.js';
+import { traceSectorStreets } from './sector-trace.js';
 import { matchSector, describeRecord } from './sector.js';
 import { createAddressAutocomplete } from './autocomplete.js';
 import { createMap, popupContent } from './map.js';
@@ -224,6 +230,54 @@ async function runSearch(address) {
   }
 }
 
+/**
+ * Données locales de sectorisation publiées sur data.gouv.fr : quand une
+ * mairie ou un département a publié la carte scolaire communale, on le
+ * montre — plutôt que de dire simplement « on ne sait pas ».
+ */
+function buildLocalData(commune) {
+  const box = el('div', { class: 'local-data' }, [
+    el('p', { class: 'local-data__title', text: 'Données locales publiées' }),
+    el('div', { class: 'local-data__body' }, [
+      el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+      el('span', { class: 'small muted', text: 'Recherche dans le catalogue officiel data.gouv.fr…' }),
+    ]),
+  ]);
+  searchLocalSectorDatasets(commune).then(({ datasets, searchUrl }) => {
+    const body = box.querySelector('.local-data__body');
+    body.replaceChildren();
+    if (datasets.length) {
+      const list = el('ul', { class: 'local-data__list' });
+      datasets.forEach((d) => {
+        list.append(
+          el('li', {}, [
+            el('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer', text: d.title }),
+            el('span', {
+              class: 'small muted',
+              text: d.organisation ? ` — ${d.organisation}${d.certifie ? ' (certifiée)' : ''}` : '',
+            }),
+          ]),
+        );
+      });
+      body.append(list);
+    } else {
+      body.append(
+        el('p', { class: 'small muted' }, [
+          document.createTextNode('Aucun jeu de données local trouvé dans le catalogue. '),
+          el('a', {
+            href: searchUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            text: 'Rechercher sur data.gouv.fr',
+          }),
+          document.createTextNode(' ou contacter la mairie.'),
+        ]),
+      );
+    }
+  });
+  return box;
+}
+
 /** Bouton discret « Voir les N autres » qui révèle la suite de la liste. */
 function buildShowMore(rest, group, baseOptions) {
   const button = el('button', {
@@ -350,6 +404,39 @@ function renderResults(address, schools, sector) {
       details.append(list);
       collegeBlock.append(details);
     }
+    if (sector.status === 'confirmed') {
+      const traceButton = el('button', {
+        class: 'show-more',
+        type: 'button',
+        text: 'Tracer les voies du secteur sur la carte (indicatif)',
+      });
+      traceButton.addEventListener('click', async () => {
+        traceButton.disabled = true;
+        traceButton.textContent = 'Géocodage des voies…';
+        const { groupRecordsByStreet } = await import('./sector.js');
+        const groups = groupRecordsByStreet(sector.records);
+        const city = address.city || '';
+        const points = await traceSectorStreets({
+          mapObj: state.map,
+          groups,
+          city,
+          cap: 12,
+          onProgress: (done, total) => {
+            traceButton.textContent = `Géocodage ${done}/${total}…`;
+          },
+        });
+        traceButton.remove();
+        if (state.map && points.length) {
+          state.map.fitTo(
+            [{ lat: address.lat, lon: address.lon }, ...points],
+            { padding: 44, maxZoom: 15 },
+          );
+        } else {
+          toast('Tracé impossible : les voies n\'ont pas pu être géocodées.', { type: 'error' });
+        }
+      });
+      collegeBlock.append(traceButton);
+    }
   } else {
     collegeBlock.append(
       confidenceBlock('unknown', {
@@ -360,6 +447,7 @@ function renderResults(address, schools, sector) {
           "Cela peut venir d’une voie absente de la carte scolaire, d’un numéro hors des plages publiées ou d’un département sans carte nationale. La référence reste votre DSDEN ou le conseil départemental.",
       }),
     );
+    collegeBlock.append(buildLocalData(address.city));
     const dep = normaliseDepartement(address.depcode);
     if (DEPARTEMENTS_NON_COUVERTS[dep]) {
       collegeBlock.append(
@@ -388,6 +476,7 @@ function renderResults(address, schools, sector) {
           "Le rattachement d’une adresse à une école maternelle ou élémentaire est décidé par la commune ou le regroupement pédagogique intercommunal (RPI) avec la DSDEN. Aucun jeu de données national ne l’attribue adresse par adresse : MonSecteur n’invente donc pas de secteur et liste simplement les établissements de la commune, publiés dans l’Annuaire de l’Éducation nationale.",
       }),
     );
+    block.append(buildLocalData(address.city));
     const group = el('div');
     group.append(
       groupHeader('Écoles du premier degré', maternelle.length + elementaire.length),
@@ -489,7 +578,20 @@ function renderMap(address, schools, sector) {
   const center =
     typeof address.lat === 'number' ? [address.lat, address.lon] : [46.6, 2.4];
   if (!state.map) {
-    state.map = createMap(dom.mapCanvas, { center, zoom: 14 });
+    state.map = createMap(dom.mapCanvas, {
+      center,
+      zoom: 14,
+      onTileError: () => {
+        if (dom.mapBar && !dom.mapBar.querySelector('.map__tilewarn')) {
+          dom.mapBar.append(
+            el('span', {
+              class: 'map__tilewarn',
+              text: 'Chargement du fond de carte en difficulté — les résultats restent lisibles.',
+            }),
+          );
+        }
+      },
+    });
     if (dom.mapBar) {
       dom.mapBar.replaceChildren(
         el('div', { class: 'map__legend' }, [
@@ -499,7 +601,11 @@ function renderMap(address, schools, sector) {
           ]),
           el('span', {}, [
             el('span', { class: 'map__dot map__dot--sector' }),
-            document.createTextNode('Collège de secteur'),
+            document.createTextNode('Collège de secteur (certain)'),
+          ]),
+          el('span', {}, [
+            el('span', { class: 'map__dot map__dot--shared' }),
+            document.createTextNode('Secteur partagé — à confirmer'),
           ]),
           el('span', {}, [
             el('span', { class: 'map__dot map__dot--other' }),
@@ -527,23 +633,31 @@ function renderMap(address, schools, sector) {
     });
   }
 
-  const sectorRnne = new Set(sector?.rnne || []);
+  /* Vert = secteur certain. Ambre = secteur partagé (choix possible, à
+   * confirmer). On ne présente jamais un choix comme une certitude. */
+  const isConfirmed = sector?.status === 'confirmed';
+  const confirmedRnne = new Set(isConfirmed ? sector.rnne : []);
+  const sharedRnne = new Set(sector?.status === 'ambiguous' ? sector.rnne : []);
   schools
     .filter((s) => typeof s.lat === 'number')
     .forEach((school) => {
-      const isSector = sectorRnne.has(school.uai);
+      const confirmed = confirmedRnne.has(school.uai);
+      const shared = sharedRnne.has(school.uai);
+      const kind = confirmed ? 'sector' : shared ? 'shared' : 'other';
       state.map.addMarker({
         lat: school.lat,
         lon: school.lon,
-        kind: isSector ? 'sector' : 'other',
-        label: isSector ? 'C' : '',
+        kind,
+        label: confirmed ? 'C' : shared ? '?' : '',
         title: school.nom,
         html: popupContent({
           title: school.nom,
           meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
-          tag: isSector
+          tag: confirmed
             ? '<span class="tag tag--confirm">Collège de secteur</span>'
-            : `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`,
+            : shared
+              ? '<span class="tag tag--partiel">Secteur partagé — à confirmer</span>'
+              : `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`,
         }),
       });
     });

@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { detectLevel, detectLevels, ApiError, odsUrl, schoolTypeFilter, odsPageUrl } from '../assets/js/api.js';
+import { detectLevel, detectLevels, ApiError, odsUrl, schoolTypeFilter, odsPageUrl, filterSectorDatasets, localSectorSearchUrl } from '../assets/js/api.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -73,6 +73,28 @@ test('odsPageUrl respecte le plafond de 100 résultats et pagine par offset', ()
   const url = new URL(odsPageUrl('fr-en-carte-scolaire-colleges-publics', { where: 'code_insee="35238"' }, 2300));
   assert.equal(url.searchParams.get('limit'), '100');
   assert.equal(url.searchParams.get('offset'), '2300');
+});
+
+test('filterSectorDatasets ne garde que les jeux de sectorisation scolaire', () => {
+  const rows = [
+    { title: 'Sectorisation scolaire - maternelles et élémentaires Anglet', page: 'https://www.data.gouv.fr/datasets/x', organization: { name: 'Mairie d\'Anglet', badges: [{ kind: 'certified' }] }, license: 'lov2' },
+    { title: 'Pistes cyclables 2024', page: 'https://www.data.gouv.fr/datasets/y', organization: { name: 'Autre' } },
+    { title: 'Carte scolaire des collèges publics', page: 'https://www.data.gouv.fr/datasets/z' },
+    { title: 'Sectorisation (archive supprimée)', page: 'https://www.data.gouv.fr/datasets/k', deleted: '2026-01-01' },
+    { title: null },
+    { title: 'Sectorisation périmètre scolaire — Ville de Meudon', page: 'https://www.data.gouv.fr/datasets/m', deleted: '2026-01-01' },
+  ];
+  const kept = filterSectorDatasets(rows);
+  assert.equal(kept.length, 2); // Anglet + carte scolaire ; la piste cyclable et la supprimée sortent
+  assert.equal(kept[0].organisation, 'Mairie d\'Anglet');
+  assert.equal(kept[0].certifie, true);
+  assert.equal(kept[0].licence, 'lov2');
+});
+
+test('localSectorSearchUrl pointe vers la recherche officielle data.gouv', () => {
+  const url = new URL(localSectorSearchUrl('Rennes'));
+  assert.equal(url.origin + url.pathname, 'https://www.data.gouv.fr/fr/search/');
+  assert.equal(url.searchParams.get('q'), 'sectorisation Rennes');
 });
 
 test('ApiError porte un type d\'erreur', () => {

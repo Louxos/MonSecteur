@@ -601,6 +601,7 @@ code {
   cursor: pointer;
 }
 .show-more:hover { text-decoration: underline; }
+.show-more svg { width: 15px; height: 15px; vertical-align: -2px; }
 @media (max-width: 640px) {
   .school-card { flex-direction: column; gap: 0.55rem; }
   .school-card__aside {
@@ -752,7 +753,9 @@ code {
 .map__dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .map__dot--address { background: var(--red); }
 .map__dot--sector { background: var(--green); }
+.map__dot--shared { background: var(--amber); }
 .map__dot--other { background: var(--navy-600); }
+.map__tilewarn { color: var(--amber); font-size: 0.8rem; }
 
 .leaflet-container { font-family: var(--font-sans); background: #e8e6e1; }
 .leaflet-popup-content-wrapper {
@@ -776,9 +779,61 @@ code {
 .pin > span { transform: rotate(45deg); color: #fff; font-size: 12px; font-weight: 700; }
 .pin--address { background: var(--red); width: 34px; height: 34px; }
 .pin--sector { background: var(--green); }
+.pin--shared { background: var(--amber); }
 .pin--other { background: var(--navy-600); }
+.pin--street {
+  background: var(--paper);
+  border: 1.5px solid var(--red);
+  width: 14px; height: 14px;
+  box-shadow: none;
+}
+.pin--street > span { font-size: 0; }
 
 /* --- 12. Fiche établissement --------------------------------------------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+  margin-top: 1rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--navy-700);
+  text-decoration: none;
+  padding: 0.15rem 0;
+}
+.chip svg { width: 15px; height: 15px; flex: none; }
+.chip:hover { color: var(--navy-900); text-decoration: underline; }
+
+.local-data {
+  margin-top: 0.9rem;
+  background: var(--grey-100);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.95rem;
+  font-size: 0.85rem;
+}
+.local-data__title {
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--grey-600);
+  margin: 0 0 0.35rem;
+}
+.local-data__body { display: flex; align-items: flex-start; gap: 0.5rem; }
+.local-data__body .spinner { width: 14px; height: 14px; margin-top: 3px; flex: none; }
+.local-data__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.local-data__list a { color: var(--navy-700); font-weight: 600; }
+
 .fiche { display: grid; gap: 1.5rem; }
 @media (min-width: 940px) { .fiche { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 

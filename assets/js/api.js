@@ -219,6 +219,64 @@ export function schoolTypeFilter(type) {
   return conditions[type] || '';
 }
 
+/* ------------------------------------------------------------------ */
+/* Données locales de sectorisation (catalogue officiel data.gouv.fr)   */
+/* ------------------------------------------------------------------ */
+
+const DATASET_API = 'https://www.data.gouv.fr/api/1/datasets/';
+const SEARCH_PAGE = 'https://www.data.gouv.fr/fr/search/';
+/** Titres qui parlent réellement de sectorisation scolaire. */
+const SECTOR_TITLE_RE =
+  /sectoris|carte\s+scolaire|p[ée]rim[èe]tre\s+scolaire|zone.*[ée]cole|[ée]cole.*zone/i;
+
+/**
+ * Filtre les réponses du catalogue pour ne garder que les jeux de
+ * sectorisation scolaire publiés (fonction pure, testée).
+ */
+export function filterSectorDatasets(rows, { limit = 4 } = {}) {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((d) => d && !d.deleted && d.page && SECTOR_TITLE_RE.test(d.title || ''))
+    .map((d) => ({
+      title: String(d.title),
+      url: String(d.page),
+      organisation: (d.organization && d.organization.name) || '',
+      certifie: Array.isArray(d.organization?.badges)
+        ? d.organization.badges.some((b) => b.kind === 'certified')
+        : false,
+      licence: d.license || '',
+    }))
+    .slice(0, limit);
+}
+
+/** URL du portail data.gouv pré-remplie pour la commune (repli officiel). */
+export function localSectorSearchUrl(commune) {
+  return `${SEARCH_PAGE}?q=${encodeURIComponent(`sectorisation ${commune}`)}`;
+}
+
+/**
+ * Jeux de données de sectorisation publiés pour une commune sur data.gouv.fr
+ * (mairies, départements…). Aucun parse du contenu : on renvoie les références
+ * officielles vers lesquelles se tourner.
+ */
+export async function searchLocalSectorDatasets(commune, { signal, limit = 4 } = {}) {
+  const name = String(commune || '').trim();
+  if (!name) return { datasets: [], searchUrl: localSectorSearchUrl(name || '') };
+  const url = `${DATASET_API}?q=${encodeURIComponent(
+    `sectorisation ${name}`,
+  )}&page_size=20`;
+  try {
+    const data = await fetchJSON(url, { signal });
+    return {
+      datasets: filterSectorDatasets(data?.data, { limit }),
+      searchUrl: localSectorSearchUrl(name),
+    };
+  } catch (error) {
+    // le catalogue est un complément : une panne ne bloque jamais la page
+    return { datasets: [], searchUrl: localSectorSearchUrl(name), erreur: error.kind || 'error' };
+  }
+}
+
 /**
  * Fiche d'un établissement à partir de son numéro UAI (= identifiant RNE
  * dans la carte scolaire des collèges publics).

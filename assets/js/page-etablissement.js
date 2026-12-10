@@ -6,8 +6,9 @@
  * visualiser sur la carte.
  */
 
-import { schoolByUai, sectorRecordsForCollege, searchAddresses } from './api.js';
+import { schoolByUai, sectorRecordsForCollege, searchLocalSectorDatasets } from './api.js';
 import { groupRecordsByStreet, describeRecord } from './sector.js';
+import { traceSectorStreets } from './sector-trace.js';
 import { createMap, popupContent } from './map.js';
 import { LEVELS, SOURCES } from './config.js';
 import { el, escapeHtml, toast, errorState, icons } from './ui.js';
@@ -87,11 +88,12 @@ function render(container, school) {
       ${school.etat ? `<span class="tag">${escapeHtml(school.etat)}</span>` : ''}
     </div>`;
 
-  const actions = el('div', { class: 'school-card__actions', style: 'margin-top:1rem' });
+  const actions = el('div', { class: 'chips', role: 'list', 'aria-label': 'Actions et liens officiels' });
   if (school.web) {
     actions.append(
       el('a', {
-        class: 'btn btn--primary btn--sm',
+        class: 'chip',
+        role: 'listitem',
         href: school.web,
         target: '_blank',
         rel: 'noopener noreferrer',
@@ -102,7 +104,8 @@ function render(container, school) {
   if (school.ficheOnisep) {
     actions.append(
       el('a', {
-        class: 'btn btn--secondary btn--sm',
+        class: 'chip',
+        role: 'listitem',
         href: school.ficheOnisep,
         target: '_blank',
         rel: 'noopener noreferrer',
@@ -112,7 +115,8 @@ function render(container, school) {
   }
   actions.append(
     el('a', {
-      class: 'btn btn--secondary btn--sm',
+      class: 'chip',
+      role: 'listitem',
       href: `recherche-adresse.html?q=${encodeURIComponent(
         [school.codePostal, school.commune].filter(Boolean).join(' '),
       )}`,
@@ -199,6 +203,15 @@ function render(container, school) {
             : "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles). Ces zones ne sont pas publiées dans un référentiel national exploitable." },
       ),
     );
+    sectorContent.append(
+      el('a', {
+        class: 'chip',
+        href: 'https://www.education.gouv.fr/les-dsden',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        html: `${icons.external}<span>Contacter votre DSDEN</span>`,
+      }),
+    );
   } else {
     sectorContent.append(
       noticeBox(
@@ -209,6 +222,7 @@ function render(container, school) {
         },
       ),
     );
+    sectorContent.append(buildLocalData(school.commune));
     if (school.circonscription) {
       sectorContent.append(
         el('p', {
@@ -320,9 +334,9 @@ async function loadSector(school, container) {
 
   const actions = el('div', { class: 'school-card__actions', style: 'margin-top:1rem' });
   const button = el('button', {
-    class: 'btn btn--secondary btn--sm',
+    class: 'show-more',
     type: 'button',
-    html: `${icons.map}<span>Tracer le secteur sur la carte</span>`,
+    html: `${icons.map}<span>Tracer les voies du secteur sur la carte (indicatif)</span>`,
   });
   button.addEventListener('click', () => traceSector(groups, school, button));
   actions.append(button);
@@ -341,33 +355,73 @@ async function loadSector(school, container) {
 /**
  * Géocode les voies du secteur et en trace une ligne sur la carte.
  */
+/**
+ * Données locales de sectorisation publiées sur data.gouv.fr pour la
+ * commune de l'établissement (mairies, départements, intercommunalités).
+ */
+function buildLocalData(commune) {
+  const box = el('div', { class: 'local-data' }, [
+    el('p', { class: 'local-data__title', text: 'Données locales publiées' }),
+    el('div', { class: 'local-data__body' }, [
+      el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+      el('span', { class: 'small muted', text: 'Recherche dans le catalogue officiel data.gouv.fr…' }),
+    ]),
+  ]);
+  searchLocalSectorDatasets(commune).then(({ datasets, searchUrl }) => {
+    const body = box.querySelector('.local-data__body');
+    body.replaceChildren();
+    if (datasets.length) {
+      const list = el('ul', { class: 'local-data__list' });
+      datasets.forEach((d) => {
+        list.append(
+          el('li', {}, [
+            el('a', { href: d.url, target: '_blank', rel: 'noopener noreferrer', text: d.title }),
+            el('span', {
+              class: 'small muted',
+              text: d.organisation ? ` — ${d.organisation}${d.certifie ? ' (certifiée)' : ''}` : '',
+            }),
+          ]),
+        );
+      });
+      body.append(list);
+    } else {
+      body.append(
+        el('p', { class: 'small muted' }, [
+          document.createTextNode('Aucun jeu de données local trouvé dans le catalogue. '),
+          el('a', {
+            href: searchUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            text: 'Rechercher sur data.gouv.fr',
+          }),
+          document.createTextNode(' ou contacter la mairie.'),
+        ]),
+      );
+    }
+  });
+  return box;
+}
+
 async function traceSector(groups, school, button) {
-  const canvas = document.getElementById('fiche-map');
-  if (!canvas) return;
-  if (!map) map = createMap(canvas, { center: [school.lat || 46.6, school.lon || 2.4], zoom: 14 });
+  if (!map) map = createMap(document.getElementById('fiche-map'), {
+    center: [school.lat || 46.6, school.lon || 2.4],
+    zoom: 14,
+  });
   if (!map) return;
 
   button.disabled = true;
   const label = button.querySelector('span');
-  const limit = Math.min(groups.length, 25);
-  const points = [];
+  const points = await traceSectorStreets({
+    mapObj: map,
+    groups,
+    city: school.commune,
+    cap: 15,
+    onProgress: (done, total) => {
+      if (label) label.textContent = `Géocodage ${done}/${total}…`;
+    },
+  });
 
-  for (let index = 0; index < limit; index += 1) {
-    const group = groups[index];
-    if (label) label.textContent = `Géocodage ${index + 1}/${limit}…`;
-    const query = `${group.street}, ${school.commune}`;
-    try {
-      const results = await searchAddresses(query, { limit: 1 });
-      if (results[0] && typeof results[0].lat === 'number') {
-        points.push({ lat: results[0].lat, lon: results[0].lon, label: group.street });
-      }
-    } catch {
-      /* on continue : le tracé est indicatif */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1100));
-  }
-
-  if (label) label.textContent = 'Tracer le secteur sur la carte';
+  if (label) label.textContent = 'Retracer le secteur';
   button.disabled = false;
 
   if (points.length < 2) {
@@ -375,17 +429,9 @@ async function traceSector(groups, school, button) {
     return;
   }
 
-  map.addPolyline(points, { color: '#c8102e', weight: 3, dashArray: '7 7' });
-  points.forEach((point) => {
-    map.addMarker({
-      lat: point.lat,
-      lon: point.lon,
-      kind: 'other',
-      label: '',
-      title: point.label,
-      html: popupContent({ title: point.label, meta: 'Voie du secteur (représentation indicative)' }),
-    });
-  });
-  map.fitTo([{ lat: school.lat, lon: school.lon }, ...points], { padding: 40 });
-  toast(`${points.length} voie(s) du secteur tracée(s).`, { type: 'success' });
+  map.invalidateSize();
+  if (typeof school.lat === 'number') {
+    map.fitTo([{ lat: school.lat, lon: school.lon }, ...points], { padding: 40, maxZoom: 15 });
+  }
+  toast(`${points.length} voie(s) du secteur tracée(s) — représentation indicative.`, { type: 'success' });
 }

@@ -28,7 +28,7 @@ function iconFor(kind, label) {
 /**
  * Crée une carte et renvoie un petit objet de pilotage.
  */
-export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWheelZoom = false } = {}) {
+export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWheelZoom = false, onTileError } = {}) {
   if (!leafletAvailable()) {
     container.replaceChildren(
       Object.assign(document.createElement('div'), {
@@ -51,7 +51,17 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     attribution: TILE_ATTRIBUTION,
     maxZoom: 19,
     crossOrigin: true,
-  }).addTo(map);
+  })
+    .on('tileerror', () => {
+      if (onTileError) onTileError();
+    })
+    .addTo(map);
+
+  /* Correctif du rendu grisé : recalcul de la taille après affichage du
+   * conteneur (les sections sont dépliées après création). */
+  const resize = () => map.invalidateSize();
+  setTimeout(resize, 60);
+  setTimeout(resize, 350);
 
   const layers = window.L.layerGroup().addTo(map);
   const markers = [];
@@ -97,12 +107,16 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     map.setView([lat, lon], zoomLevel);
   }
 
+  function invalidateSize() {
+    map.invalidateSize();
+  }
+
   function reset() {
     layers.clearLayers();
     markers.length = 0;
   }
 
-  return { map, addMarker, addPolyline, fitTo, setCenter, reset, layers };
+  return { map, addMarker, addPolyline, fitTo, setCenter, invalidateSize, reset, layers };
 }
 
 /** Contenu HTML d'une fenêtre d'information. */
