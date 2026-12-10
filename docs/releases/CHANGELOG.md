@@ -8,17 +8,8 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 
 ## [Non publié]
 
-### Ajouté
-- [À compléter]
-
-### Modifié
-- [À compléter]
-
 ### Corrigé
-- [À compléter]
-
-### Sécurité
-- [À compléter]
+- Page remerciements : « si une source **évolue** » (orthographe).
 
 ## [0.1.0] — 2026-12-10
 
