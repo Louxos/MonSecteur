@@ -20,6 +20,20 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.3.0] — 2026-12-10
+
+### Ajouté
+
+- **Lycées — accès au canal officiel** : sur la fiche d'un lycée, puces « Service en ligne « Affectation » (Éduconnect) » — le service du ministère qui identifie automatiquement le lycée de secteur à partir de l'adresse — et rappel de l'académie de rattachement (la sectorisation des lycées est publiée académiquement, carte par carte).
+
+### Corrigé
+
+- **Carte : tuiles dispersées et fond gris** (capture d'écran fournie) — la feuille de style de Leaflet n'était jamais chargée : les tuiles subissaient la règle globale `img { max-width: 100% }` et s'affichaient réduites et décalées. `leaflet.css` est désormais lié sur toutes les pages et une garde CSS empêche tout rétrécissement des tuiles et panneaux SVG. Test de non-régression ajouté (les trois pages à carte doivent charger `leaflet.css`).
+
+### Modifié
+
+- **Accueil** : la présentation ne laisse plus croire à un service public — « Service indépendant et gratuit · 100 % de données officielles » et mention explicite « MonSecteur n'est ni un site de l'État ni de l'Éducation nationale ; il s'appuie uniquement sur leurs données publiques ».
+
 ## [0.2.0] — 2026-12-10
 
 ### Ajouté
@@ -89,7 +103,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Louxos/MonSecteur/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Louxos/MonSecteur/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Louxos/MonSecteur/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Louxos/MonSecteur/compare/v0.1.0...v0.1.1

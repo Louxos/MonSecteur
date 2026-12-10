@@ -138,6 +138,25 @@ test('la version affichée est cohérente partout (package.json ↔ config.js �
     `changelog : entrée ${pkg.version} manquante`);
 });
 
+test('les pages avec carte chargent la feuille de style Leaflet (bug de tuiles dispersées)', async () => {
+  for (const page of ['recherche-adresse.html', 'recherche-etablissement.html', 'etablissement.html']) {
+    const html = await readFile(join(ROOT, page), 'utf8');
+    assert.ok(html.includes('assets/vendor/leaflet/leaflet.css'),
+      `${page} : leaflet.css manquant — sans lui, les tuiles sont dispersées`);
+  }
+  const css = await readFile(join(ROOT, 'assets/css/style.css'), 'utf8');
+  assert.ok(css.includes('.leaflet-container img'),
+    'garde CSS anti-rétrécissement des tuiles requise dans style.css');
+});
+
+test("l'accueil se présente comme un service indépendant, pas comme un site de l'État", async () => {
+  const html = await readFile(join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!html.includes('Service français et gratuit'),
+    'formulation « Service français » ambiguë à éviter');
+  assert.ok(html.includes('indépendant') && html.includes('ni un site de l’État'),
+    "mention explicite d'indépendance requise sur l'accueil");
+});
+
 test('aucune API payante ou à clé n\'est référencée dans le site', async () => {
   for (const page of PAGES) {
     const html = await readFile(join(ROOT, page), 'utf8');

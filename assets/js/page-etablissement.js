@@ -212,6 +212,24 @@ function render(container, school) {
         html: `${icons.external}<span>Contacter votre DSDEN</span>`,
       }),
     );
+    sectorContent.append(
+      el('a', {
+        class: 'chip',
+        href: 'https://educonnect.education.gouv.fr',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        html: `${icons.external}<span>Service en ligne « Affectation » (Éduconnect)</span>`,
+      }),
+    );
+    if (school.academie) {
+      sectorContent.append(
+        el('p', {
+          class: 'small muted',
+          style: 'margin-top:.5rem',
+          text: `Académie de ${school.academie} : la sectorisation des lycées est publiée par l'académie ou la DSDEN (cartes et fiches sur leur site).`,
+        }),
+      );
+    }
   } else {
     sectorContent.append(
       noticeBox(

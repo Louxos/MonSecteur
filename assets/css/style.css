@@ -443,6 +443,11 @@ code {
   color: var(--grey-700);
   max-width: 32rem;
 }
+.hero__note {
+  font-size: 0.8rem;
+  color: var(--grey-500);
+  margin-top: 1rem;
+}
 .hero__tag {
   display: inline-flex;
   align-items: center;
@@ -758,6 +763,10 @@ code {
 .map__tilewarn { color: var(--amber); font-size: 0.8rem; }
 
 .leaflet-container { font-family: var(--font-sans); background: #e8e6e1; }
+/* Les tuiles et les panneaux SVG de la carte doivent conserver leur taille
+ * exacte : la règle globale « img, svg { max-width: 100% } » les casse. */
+.leaflet-container img,
+.leaflet-container svg { max-width: none !important; max-height: none !important; }
 .leaflet-popup-content-wrapper {
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);

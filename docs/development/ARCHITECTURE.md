@@ -48,6 +48,7 @@ Les dépendances d'exécution du site sont **nulles** : Leaflet et les fontes so
 - **Limites de données assumées et affichées** : carte scolaire nationale à 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) ; premier degré non couvert adresse par adresse au niveau national ; lycées : zones de desserte définies académiquement (2de générale et technologique : lycée de secteur avec priorité au domicile via Affelnet ; voie professionnelle : recrutement élargi) sans référentiel national exploitable.
 - **Confidentialité par construction** : aucun cookie ni traceur (donc pas de bandeau), favoris locaux, requêtes directes navigateur → API publiques.
 - **Compatibilité** : navigateurs modernes à jour (ES modules, `fetch`, `localStorage`) ; Node.js ≥ 20 pour le build et les tests. Ne prétendre à aucune compatibilité non vérifiée.
+- **Lycées — canaux officiels** : le lycée de secteur est identifié automatiquement par le Service en ligne « Affectation » (accès familles via Éduconnect, `educonnect.education.gouv.fr`) ; les cartes interactives « rue → lycée » sont publiées académiquement (ex. DSDEN44 « carte d'accueil par commune et par rue », académie de Lyon pour le Rhône, plateforme open data de la région académique Occitanie). Ces publications sont locales, hétérogènes et sans licence d'exploitation uniforme : MonSecteur y renvoie (fiche lycée) sans les extraire en masse.
 
 ## Données et évolutions
 
