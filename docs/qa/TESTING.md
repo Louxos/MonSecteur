@@ -28,7 +28,7 @@ Les fixtures d'API reproduisent la structure réelle des jeux `fr-en-annuaire-ed
 À effectuer sur `npm run serve` (http://localhost:8080) puis sur le site publié :
 
 - Recherche par adresse : autocomplétion au clavier (flèches, Entrée, Échap), plusieurs adresses homonymes, adresse sans numéro, commune sans données.
-- Résultats : le collège de secteur n'est « confirmé » que si la carte scolaire le dit ; les écoles restent « à confirmer » ; les lycées restent informatifs ; sources et dates affichées.
+- Résultats : le collège de secteur n'est « confirmé » que si la carte scolaire le dit ; les écoles restent « à confirmer » ; les lycées affichent le message propre à leur filière (général et technologique vs professionnel) ; sources et dates affichées.
 - Recherche par établissement : menu de suggestions, filtre par niveau, fiche collège avec son secteur.
 - Erreurs : couper le réseau et vérifier les messages (géocodage, annuaire, carte scolaire) et le bouton « Réessayer ».
 - Favoris et historique : ajout, suppression, effacement total ; aucune donnée visible côté serveur.

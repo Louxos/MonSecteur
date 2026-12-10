@@ -24,7 +24,7 @@ MonSecteur a une exigence de fiabilité absolue sur la sectorisation :
 
 - Ne jamais déduire un secteur de la proximité géographique.
 - Ne jamais présenter une donnée approximative comme certaine ; chaque résultat porte son niveau de fiabilité (`confirmed`, `partial`, `unknown`) et sa source.
-- Les écoles du premier degré restent présentées comme données communales à confirmer ; les lycées restent informatifs.
+- Les écoles du premier degré restent présentées comme données communales à confirmer ; pour les lycées, les messages distinguent la voie générale et technologique (lycée de secteur académique) de la voie professionnelle (recrutement élargi) — sans jamais inventer un secteur par adresse.
 - Toute nouvelle source doit être une source officielle française, documentée (organisme, couverture, fréquence, licence, limites) dans la page « À propos » et dans le changelog.
 
 ## Signaler un défaut ou proposer une amélioration

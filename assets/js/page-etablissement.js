@@ -186,9 +186,13 @@ function render(container, school) {
       ),
     );
   } else if (school.level === 'lycee') {
+    const isPro = /professionnel|métiers|metiers/i.test(school.nature || '');
     sectorContent.append(
       noticeBox(
-        "La sectorisation ne s'applique pas aux lycées : l'affectation en seconde relève des vœux de l'élève et de la carte des formations de l'académie.",
+        isPro
+          ? "Le recrutement des lycées professionnels s'organise de façon élargie — le plus souvent au niveau du bassin ou de l'académie — selon la formation choisie : il n'y a pas de secteur d'adresse comparable à celui des collèges."
+          : "En seconde générale et technologique, la plupart des académies définissent une zone de desserte (lycée de secteur) qui accorde une priorité d'affectation selon le domicile, dans le cadre d'Affelnet — avec dérogations possibles. Ces zones ne sont pas publiées dans un référentiel national exploitable : consultez le site de votre académie ou votre DSDEN pour connaître le lycée de secteur de votre domicile.",
+        { variant: 'info', title: isPro ? 'Recrutement élargi (voie professionnelle)' : 'Lycée de secteur : selon votre académie' },
       ),
     );
   } else {

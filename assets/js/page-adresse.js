@@ -378,8 +378,8 @@ function renderResults(address, schools, sector) {
     const block = el('section', { class: 'result-group' });
     block.append(
       noticeBox(
-        "La sectorisation ne s'applique pas aux lycées : l'affectation en classe de seconde relève des vœux de l'élève et de la carte des formations de l'académie. Les lycées listés sont ceux de la commune.",
-        { variant: 'info', title: 'Lycées : pas de secteur au sens du collège' },
+        "Les règles dépendent de la filière : en seconde générale et technologique, la plupart des académies définissent un lycée de secteur (zone de desserte) avec priorité au domicile lors de l'affectation ; en voie professionnelle, le recrutement est élargi au bassin ou à l'académie selon la formation. Ces zones ne sont pas publiées dans un référentiel national exploitable : les lycées ci-dessous sont ceux de la commune, et le lycée de secteur s'obtient auprès de votre académie.",
+        { variant: 'info', title: 'Lycées : sectorisation propre à chaque académie' },
       ),
     );
     const group = el('div');

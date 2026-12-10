@@ -8,6 +8,9 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 
 ## [Non publié]
 
+### Modifié
+- Messages « lycées » nuancés et lissés : en seconde générale et technologique, la plupart des académies définissent un lycée de secteur (zone de desserte) avec priorité au domicile lors de l'affectation Affelnet, avec dérogations possibles ; en voie professionnelle, le recrutement est élargi au bassin ou à l'académie. Ces zones restent publiées académiquement, sans référentiel national exploitable — la fiche d'un lycée professionnel affiche désormais un message propre à sa filière (détection dans `libelle_nature`).
+
 ### Corrigé
 - Page remerciements : « si une source **évolue** » (orthographe).
 

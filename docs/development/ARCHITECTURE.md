@@ -45,7 +45,7 @@ Les dépendances d'exécution du site sont **nulles** : Leaflet et les fontes so
 
 - **Statique et gratuit** : compatible GitHub Pages, aucun service payant, aucune clé d'API.
 - **Fiabilité avant confort** : un secteur n'est affiché que si la donnée officielle le dit ; les trois niveaux (`confirmed`, `partial`, `unknown`) sont visibles avec source et date de consultation.
-- **Limites de données assumées et affichées** : carte scolaire nationale à 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) ; premier degré non couvert adresse par adresse au niveau national ; lycées sans secteur.
+- **Limites de données assumées et affichées** : carte scolaire nationale à 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) ; premier degré non couvert adresse par adresse au niveau national ; lycées : zones de desserte définies académiquement (2de générale et technologique : lycée de secteur avec priorité au domicile via Affelnet ; voie professionnelle : recrutement élargi) sans référentiel national exploitable.
 - **Confidentialité par construction** : aucun cookie ni traceur (donc pas de bandeau), favoris locaux, requêtes directes navigateur → API publiques.
 - **Compatibilité** : navigateurs modernes à jour (ES modules, `fetch`, `localStorage`) ; Node.js ≥ 20 pour le build et les tests. Ne prétendre à aucune compatibilité non vérifiée.
 
