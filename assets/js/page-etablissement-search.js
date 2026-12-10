@@ -162,6 +162,7 @@ function renderMap(schools, mapBar) {
       label: '',
       title: school.nom,
       html: popupContent({
+        url: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
         title: school.nom,
         meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
         tag: `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`,

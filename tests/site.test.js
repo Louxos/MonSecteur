@@ -157,6 +157,21 @@ test("l'accueil se présente comme un service indépendant, pas comme un site de
     "mention explicite d'indépendance requise sur l'accueil");
 });
 
+test("les animations d'entrée respectent prefers-reduced-motion", async () => {
+  const css = await readFile(join(ROOT, 'assets/css/style.css'), 'utf8');
+  assert.ok(css.includes('@keyframes rise'), 'animation rise requise dans style.css');
+  assert.ok(css.includes('prefers-reduced-motion'), 'garde d\'accessibilité requise');
+  const index = await readFile(join(ROOT, 'index.html'), 'utf8');
+  assert.ok(index.includes('hero__title rise'), "le titre d'accueil doit s'animer à l'ouverture");
+});
+
+test('les popups de carte proposent un lien vers la fiche', async () => {
+  const map = await readFile(join(ROOT, 'assets/js/map.js'), 'utf8');
+  assert.ok(map.includes('popup__link'), 'popupContent doit générer un lien de fiche');
+  const page = await readFile(join(ROOT, 'assets/js/page-adresse.js'), 'utf8');
+  assert.ok(page.includes('etablissement.html?uai='), 'les marqueurs doivent lier la fiche');
+});
+
 test('aucune API payante ou à clé n\'est référencée dans le site', async () => {
   for (const page of PAGES) {
     const html = await readFile(join(ROOT, page), 'utf8');

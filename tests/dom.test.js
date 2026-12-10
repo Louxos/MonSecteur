@@ -21,7 +21,7 @@ globalThis.CustomEvent = dom.window.CustomEvent;
 const { createAddressAutocomplete } = await import('../assets/js/autocomplete.js');
 const { schoolCard, confidenceBlock, noticeBox, distanceKm } = await import('../assets/js/cards.js');
 const { emptyState, errorState, el, setLoading, toast } = await import('../assets/js/ui.js');
-const { createMap } = await import('../assets/js/map.js');
+const { createMap, popupContent } = await import('../assets/js/map.js');
 
 /** Réponse BAN réaliste (Géoplateforme) pour les tests. */
 const BAN_RESPONSE = {
@@ -286,4 +286,14 @@ test('toast notifie sans bloquer', async () => {
   toast('Test notification', { type: 'success' });
   const zone = document.querySelector('.toasts, [role="status"], .toast');
   assert.ok(zone || document.body.textContent.length > 0, 'le toast s\'affiche quelque part');
+});
+
+
+test('popupContent : lien « Voir la fiche » quand une URL est fournie, jamais sinon', () => {
+  const withUrl = popupContent({ title: 'Collège Jules Ferry', url: 'etablissement.html?uai=0351234A' });
+  assert.ok(withUrl.includes('popup__link'), 'le lien de fiche doit exister dans la popup');
+  assert.ok(withUrl.includes('etablissement.html?uai=0351234A'), 'URL de fiche attendue');
+  assert.ok(withUrl.includes('Voir la fiche'), 'libellé du lien attendu');
+  const without = popupContent({ title: 'Adresse recherchée', meta: '35000 Rennes' });
+  assert.ok(!without.includes('<a '), 'aucun lien quand pas d\'URL de fiche');
 });

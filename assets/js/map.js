@@ -153,8 +153,8 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
 }
 
 /** Contenu HTML d'une fenêtre d'information. */
-export function popupContent({ title, meta = '', tag = '' }) {
+export function popupContent({ title, meta = '', tag = '', url = '' }) {
   return `<div class="popup__title">${title}</div>${meta ? `<div class="popup__meta">${meta}</div>` : ''}${
     tag ? `<div style="margin-top:.35rem">${tag}</div>` : ''
-  }`;
+  }${url ? `<a class="popup__link" href="${url}">Voir la fiche →</a>` : ''}`;
 }

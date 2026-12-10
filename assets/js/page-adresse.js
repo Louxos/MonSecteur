@@ -344,12 +344,26 @@ function renderSummary(address) {
   dom.summary.replaceChildren(wrap);
 }
 
+/** Titre de grande section : « Ce que l'on sait » / « À confirmer ». */
+function sectionHead(title, subtitle) {
+  const head = el('div', { class: 'results-section' });
+  head.append(el('h2', { class: 'results-section__title', text: title }));
+  head.append(el('p', { class: 'results-section__sub', text: subtitle }));
+  return head;
+}
+
 function renderResults(address, schools, sector) {
   const container = el('div');
   const schoolsByUai = new Map(schools.map((s) => [s.uai, s]));
 
+  /* Affichage en deux temps : d'abord ce qui est confirmé par la carte
+   * scolaire officielle, puis tout ce qui reste à confirmer ou que l'on
+   * ne peut pas déterminer — plutôt qu'un mélange de pastilles. */
+  const knownWrap = el('section', { class: 'result-group result-group--known rise' });
+  const restWrap = el('section', { class: 'result-group rise' });
+
   /* --- Collège de secteur ---------------------------------------- */
-  const collegeBlock = el('section', { class: 'result-group' });
+  const collegeBlock = el('div');
   if (sector.status === 'confirmed' || sector.status === 'ambiguous') {
     const colleges = sector.rnne
       .map((rne) => schoolsByUai.get(rne))
@@ -458,7 +472,30 @@ function renderResults(address, schools, sector) {
       );
     }
   }
-  container.append(collegeBlock);
+  if (sector.status === 'confirmed') {
+    knownWrap.append(
+      sectionHead(
+        'Ce que l’on sait',
+        'Confirmé par la carte scolaire officielle du ministère de l’Éducation nationale.',
+      ),
+    );
+    knownWrap.append(collegeBlock);
+    container.append(knownWrap);
+    restWrap.append(
+      sectionHead(
+        'À confirmer ou non déterminable',
+        "Les éléments ci-dessous ne sont pas confirmés adresse par adresse par une source nationale : vérifiez auprès des autorités indiquées.",
+      ),
+    );
+  } else {
+    restWrap.append(
+      sectionHead(
+        'À confirmer ou non déterminable',
+        "Aucune source nationale ne confirme adresse par adresse les éléments ci-dessous : vérifiez auprès des autorités indiquées.",
+      ),
+    );
+    restWrap.append(collegeBlock);
+  }
 
   /* --- Établissements du premier degré ---------------------------- */
   const maternelle = schools.filter((s) => (s.levels || [s.level]).includes('maternelle'));
@@ -503,7 +540,7 @@ function renderResults(address, schools, sector) {
       );
     }
     block.append(group);
-    container.append(block);
+    restWrap.append(block);
   }
 
   /* --- Lycées ------------------------------------------------------ */
@@ -539,17 +576,20 @@ function renderResults(address, schools, sector) {
       );
     }
     block.append(group);
-    container.append(block);
+    restWrap.append(block);
   }
 
   if (!maternelle.length && !elementaire.length && !lycees.length) {
-    container.append(
+    restWrap.append(
       noticeBox(
         "Aucun établissement scolaire public ou privé n'est référencé dans l'Annuaire de l'Éducation nationale pour cette commune. L'adresse a peut-être été mal interprétée.",
         { variant: 'warn' },
       ),
     );
   }
+
+  /* La section « à confirmer » n'est montrée que si elle a un contenu. */
+  if (restWrap.childElementCount >= 2) container.append(restWrap);
 
   dom.list.replaceChildren(container);
 }
@@ -651,6 +691,7 @@ function renderMap(address, schools, sector) {
         label: confirmed ? 'C' : shared ? '?' : '',
         title: school.nom,
         html: popupContent({
+          url: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
           title: school.nom,
           meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
           tag: confirmed
