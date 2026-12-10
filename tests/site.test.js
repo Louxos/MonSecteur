@@ -120,6 +120,24 @@ test('le logo tricolore français est utilisé sur toutes les pages', async () =
   }
 });
 
+test('la version affichée est cohérente partout (package.json ↔ config.js ↔ pages)', async () => {
+  const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'version SemVer requise');
+  const config = await readFile(join(ROOT, 'assets/js/config.js'), 'utf8');
+  assert.ok(config.includes(`version: '${pkg.version}'`),
+    `config.js doit déclarer SITE.version = ${pkg.version}`);
+  for (const page of PAGES) {
+    const html = await readFile(join(ROOT, page), 'utf8');
+    assert.ok(html.includes(`data-app-version>${pkg.version}</span>`),
+      `${page} : le fallback de version doit être ${pkg.version}`);
+  }
+  // le tag de la version publiée, s'il existe, doit correspondre
+  await access(join(ROOT, 'docs/releases/CHANGELOG.md'));
+  const changelog = await readFile(join(ROOT, 'docs/releases/CHANGELOG.md'), 'utf8');
+  assert.ok(changelog.includes(`## [${pkg.version}]`),
+    `changelog : entrée ${pkg.version} manquante`);
+});
+
 test('aucune API payante ou à clé n\'est référencée dans le site', async () => {
   for (const page of PAGES) {
     const html = await readFile(join(ROOT, page), 'utf8');

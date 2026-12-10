@@ -8,8 +8,27 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 
 ## [Non publié]
 
+### Ajouté
+- [À compléter]
+
+### Modifié
+- [À compléter]
+
+### Corrigé
+- [À compléter]
+
+### Sécurité
+- [À compléter]
+
+## [0.1.2] — 2026-12-10
+
 ### Modifié
 - Messages « lycées » nuancés et lissés : en seconde générale et technologique, la plupart des académies définissent un lycée de secteur (zone de desserte) avec priorité au domicile lors de l'affectation Affelnet, avec dérogations possibles ; en voie professionnelle, le recrutement est élargi au bassin ou à l'académie. Ces zones restent publiées académiquement, sans référentiel national exploitable — la fiche d'un lycée professionnel affiche désormais un message propre à sa filière (détection dans `libelle_nature`).
+
+### Ajouté
+- La version affichée dans le pied de page est substituée à la construction depuis `package.json`, avec un test de cohérence (`package.json` ↔ `config.js` ↔ pages générées) pour éviter toute dérive de version.
+
+## [0.1.1] — 2026-12-10
 
 ### Corrigé
 - Page remerciements : « si une source **évolue** » (orthographe).
@@ -53,5 +72,7 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Louxos/MonSecteur/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/Louxos/MonSecteur/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Louxos/MonSecteur/releases/tag/v0.1.0

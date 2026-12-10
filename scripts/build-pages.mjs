@@ -55,6 +55,7 @@ function applyPlaceholders(template, values) {
 
 async function build() {
   const partials = await readPartials();
+  const pkg = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   const files = (await readdir(join(SRC, 'pages'))).filter((f) => f.endsWith('.html')).sort();
   const index = [];
 
@@ -82,6 +83,7 @@ async function build() {
       canonical,
       origin: `${SITE_URL}/`,
       year: String(new Date().getFullYear()),
+      version: pkg.version,
     });
 
     await writeFile(join(ROOT, file), html, 'utf8');
