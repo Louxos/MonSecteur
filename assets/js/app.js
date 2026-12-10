@@ -3,6 +3,7 @@
  */
 
 import { icons } from './ui.js';
+import { SITE } from './config.js';
 
 function initMobileNav() {
   const toggle = document.querySelector('.nav--mobile-toggle');
@@ -25,6 +26,12 @@ function initCurrentYear() {
   });
 }
 
+function initAppVersion() {
+  document.querySelectorAll('[data-app-version]').forEach((node) => {
+    node.textContent = SITE.version;
+  });
+}
+
 function initExternalLinks() {
   document.querySelectorAll('a[target="_blank"]').forEach((link) => {
     if (!link.rel.includes('noopener')) link.rel = 'noopener noreferrer';
@@ -42,6 +49,7 @@ function initFooterBrand() {
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initCurrentYear();
+  initAppVersion();
   initExternalLinks();
   initFooterBrand();
 });

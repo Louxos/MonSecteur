@@ -11,6 +11,11 @@ chaque information.
 Un projet indépendant créé par **Louxos** dans le cadre de
 [LouxosCorporation](https://louxos-corporation.netlify.app/).
 
+- **État :** en développement (`0.x`)
+- **Version actuelle :** `0.1.0` — voir le [journal des versions](docs/releases/CHANGELOG.md)
+- **Site en ligne :** [louxos.github.io/MonSecteur](https://louxos.github.io/MonSecteur/)
+- **Responsable :** LouxosCorporation — projets et tâches gérés dans LouxosLab, code hébergé sur GitHub
+
 ---
 
 ## Le projet en deux minutes
@@ -173,9 +178,19 @@ GitHub Pages est configuré pour publier la branche `main` à la racine.
 
 Les signalements d'erreur (commune, voie, numéro, établissement attendu) et les
 propositions sont bienvenus dans les
-[issues GitHub](https://github.com/Louxos/MonSecteur/issues). Voir la
-[page contact](https://github.com/Louxos/MonSecteur#readme) du site pour les
-canaux appropriés à chaque type de demande.
+[issues GitHub](https://github.com/Louxos/MonSecteur/issues). La documentation
+complète du projet vit dans [`docs/`](docs/README.md) :
+
+- [Architecture](docs/development/ARCHITECTURE.md) · [Standards de code](docs/development/CODING_STANDARDS.md) · [Convention de commits](docs/development/COMMIT_CONVENTION.md) · [Branches](docs/development/BRANCHING.md)
+- [Tests](docs/qa/TESTING.md) · [Sécurité](docs/qa/SECURITY.md) · [Contribuer](docs/instructions/CONTRIBUTING.md) · [Code de conduite](docs/instructions/CODE_OF_CONDUCT.md)
+- [Versionnement](docs/releases/VERSIONING.md) · [Changelog](docs/releases/CHANGELOG.md) · [Publication](docs/releases/RELEASES.md) · [Mises à jour](docs/releases/UPDATES.md)
+
+## Versionnement
+
+Le projet suit SemVer `MAJOR.MINOR.PATCH` avec des tags `vX.Y.Z` ; la version
+courante est affichée dans le pied de page du site. Une GitHub Release accompagne
+chaque version MINOR ou MAJOR. Voir la
+[politique de versionnement](docs/releases/VERSIONING.md).
 
 ## Licence
 
