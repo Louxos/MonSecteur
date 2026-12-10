@@ -33,6 +33,9 @@ const DEPARTEMENTS_NON_COUVERTS = {
   '976': 'Mayotte',
 };
 
+/** Nombre d'établissements affichés avant le bouton « Voir tous ». */
+const PREVIEW_COUNT = 5;
+
 const state = {
   address: null,
   schools: [],
@@ -221,6 +224,29 @@ async function runSearch(address) {
   }
 }
 
+/** Bouton discret « Voir les N autres » qui révèle la suite de la liste. */
+function buildShowMore(rest, group, baseOptions) {
+  const button = el('button', {
+    class: 'show-more',
+    type: 'button',
+    text: `Voir les ${rest.length} autres`,
+  });
+  button.addEventListener('click', () => {
+    rest.forEach((school) => {
+      group.append(
+        schoolCard(school, {
+          ...baseOptions,
+          distanceKm: baseOptions.address
+            ? distanceKm(baseOptions.address, school)
+            : baseOptions.distanceKm,
+        }),
+      );
+    });
+    button.remove();
+  });
+  return button;
+}
+
 function buildUrl(address) {
   const params = new URLSearchParams();
   params.set('q', address.label);
@@ -280,9 +306,12 @@ function renderResults(address, schools, sector) {
       confidenceBlock(sector.status === 'confirmed' ? 'confirmed' : 'partial', {
         title:
           sector.status === 'confirmed'
-            ? 'Collège de secteur confirmé par une source officielle'
+            ? 'Collège de secteur confirmé'
             : 'Secteur partagé par plusieurs collèges',
         message: sector.reason,
+        details:
+          'Rattachement établi par la carte scolaire des collèges publics (ministère de l’Éducation nationale) à partir du numéro et de la parité de votre voie. Consultée le ' +
+          new Date().toLocaleDateString('fr-FR') + '.',
       }),
     );
 
@@ -325,9 +354,10 @@ function renderResults(address, schools, sector) {
     collegeBlock.append(
       confidenceBlock('unknown', {
         title: 'Collège de secteur non déterminable',
-        message:
-          sector.reason ||
-          "La carte scolaire officielle ne permet pas d'identifier un collège de rattachement pour cette adresse.",
+        message: sector.reason ||
+          "La carte scolaire officielle ne décrit pas cette voie pour votre commune.",
+        details:
+          "Cela peut venir d’une voie absente de la carte scolaire, d’un numéro hors des plages publiées ou d’un département sans carte nationale. La référence reste votre DSDEN ou le conseil départemental.",
       }),
     );
     const dep = normaliseDepartement(address.depcode);
@@ -351,16 +381,20 @@ function renderResults(address, schools, sector) {
     const block = el('section', { class: 'result-group' });
     block.append(
       confidenceBlock('partial', {
-        title: 'Information officielle disponible mais à confirmer',
+        title: 'Écoles : secteur fixé par la commune',
         message:
-          "Le secteur d'une école maternelle ou élémentaire est arrêté par la commune ou le regroupement pédagogique intercommunal (RPI), avec la DSDEN. Il n'existe pas de jeu de données national qui l'attribue adresse par adresse : les établissements ci-dessous sont ceux de la commune, tels que publiés dans l'Annuaire de l'Éducation nationale.",
+          "Le secteur des écoles est arrêté localement et n’existe pas au niveau national : les écoles ci-dessous sont celles de votre commune, à confirmer auprès d’elle.",
+        details:
+          "Le rattachement d’une adresse à une école maternelle ou élémentaire est décidé par la commune ou le regroupement pédagogique intercommunal (RPI) avec la DSDEN. Aucun jeu de données national ne l’attribue adresse par adresse : MonSecteur n’invente donc pas de secteur et liste simplement les établissements de la commune, publiés dans l’Annuaire de l’Éducation nationale.",
       }),
     );
     const group = el('div');
     group.append(
       groupHeader('Écoles du premier degré', maternelle.length + elementaire.length),
     );
-    [...maternelle, ...elementaire].forEach((school) => {
+    const ecoles = [...maternelle, ...elementaire];
+    const ecolesVisibles = ecoles.slice(0, PREVIEW_COUNT);
+    ecolesVisibles.forEach((school) => {
       group.append(
         schoolCard(school, {
           role: 'other',
@@ -369,6 +403,16 @@ function renderResults(address, schools, sector) {
         }),
       );
     });
+    if (ecoles.length > PREVIEW_COUNT) {
+      group.append(
+        buildShowMore(ecoles.slice(PREVIEW_COUNT), group, {
+          role: 'other',
+          badge: 'Établissement de la commune',
+          distanceKm: distanceKm(address, null),
+          address,
+        }),
+      );
+    }
     block.append(group);
     container.append(block);
   }
@@ -378,13 +422,16 @@ function renderResults(address, schools, sector) {
     const block = el('section', { class: 'result-group' });
     block.append(
       noticeBox(
-        "Les règles dépendent de la filière : en seconde générale et technologique, la plupart des académies définissent un lycée de secteur (zone de desserte) avec priorité au domicile lors de l'affectation ; en voie professionnelle, le recrutement est élargi au bassin ou à l'académie selon la formation. Ces zones ne sont pas publiées dans un référentiel national exploitable : les lycées ci-dessous sont ceux de la commune, et le lycée de secteur s'obtient auprès de votre académie.",
-        { variant: 'info', title: 'Lycées : sectorisation propre à chaque académie' },
+        "Lycée de secteur : selon votre académie — renseignez-vous auprès d’elle.",
+        { variant: 'info', title: 'À noter',
+          details:
+            "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Ces zones ne sont pas publiées dans un référentiel national exploitable." },
       ),
     );
     const group = el('div');
     group.append(groupHeader('Lycées de la commune', lycees.length));
-    lycees.forEach((school) => {
+    const visibles = lycees.slice(0, PREVIEW_COUNT);
+    visibles.forEach((school) => {
       group.append(
         schoolCard(school, {
           role: 'other',
@@ -393,6 +440,15 @@ function renderResults(address, schools, sector) {
         }),
       );
     });
+    if (lycees.length > PREVIEW_COUNT) {
+      group.append(
+        buildShowMore(lycees.slice(PREVIEW_COUNT), group, {
+          role: 'other',
+          badge: 'Lycée de la commune',
+          address,
+        }),
+      );
+    }
     block.append(group);
     container.append(block);
   }
@@ -423,13 +479,6 @@ function renderSources(address, schools, sectorRecords) {
     `${SOURCES.annuaire.name} — ${SOURCES.annuaire.provider}. ${schools.length} établissement(s) référencé(s) pour ${address.city}. Licence : ${SOURCES.annuaire.licence}.`,
   ];
   const box = sourceNote(entries);
-  box.append(
-    el('p', {
-      class: 'tiny',
-      style: 'margin:.6rem 0 0',
-      text: `Données consultées le ${new Date().toLocaleDateString('fr-FR')}. La carte scolaire est actualisée à chaque rentrée scolaire ; l'Annuaire de l'Éducation nationale est mis à jour en continu.`,
-    }),
-  );
   dom.sources.replaceChildren(box);
 }
 

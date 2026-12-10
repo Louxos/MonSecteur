@@ -133,19 +133,25 @@ export function errorState({ title = 'Une erreur est survenue', message, onRetry
 }
 
 /** Bouton favori (étoile) synchronisé avec le stockage local. */
-export function favoriteButton(item, { onChange } = {}) {
+export function favoriteButton(item, { onChange, iconOnly = false } = {}) {
   const button = el('button', {
-    class: 'btn btn--secondary btn--sm',
+    class: iconOnly ? 'icon-btn' : 'btn btn--secondary btn--sm',
     type: 'button',
     'aria-pressed': 'false',
   });
   const render = () => {
     const active = favoriteActive(item.id);
     button.setAttribute('aria-pressed', active ? 'true' : 'false');
-    button.innerHTML = `${active ? icons.starFilled : icons.star}<span>${
-      active ? 'Retirer des favoris' : 'Ajouter aux favoris'
-    }</span>`;
-    button.title = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+    if (iconOnly) {
+      button.innerHTML = active ? icons.starFilled : icons.star;
+      button.title = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+      button.setAttribute('aria-label', `${active ? 'Retirer' : 'Ajouter'} ${item.label} des favoris`);
+    } else {
+      button.innerHTML = `${active ? icons.starFilled : icons.star}<span>${
+        active ? 'Retirer des favoris' : 'Ajouter aux favoris'
+      }</span>`;
+      button.title = active ? 'Retirer des favoris' : 'Ajouter aux favoris';
+    }
   };
   button.addEventListener('click', () => {
     const result = toggleFavorite(item);

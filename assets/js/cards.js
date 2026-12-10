@@ -41,64 +41,52 @@ export function schoolCard(school, options = {}) {
   const level = LEVELS[school.level];
   const classes = ['school-card'];
   if (role === 'sector') classes.push('school-card--sector');
-  else if (role === 'other') classes.push('school-card--near');
 
-  const tags = [];
-  if (level) tags.push(`<span class="tag">${escapeHtml(level.label)}</span>`);
-  tags.push(
-    `<span class="tag ${school.isPublic ? 'tag--public' : 'tag--prive'}">${
-      school.isPublic ? 'Public' : 'Privé'
-    }</span>`,
-  );
-  if (school.educationPrioritaire) {
-    tags.push(`<span class="tag">${escapeHtml(school.educationPrioritaire)}</span>`);
-  }
-  if (badge) {
-    tags.push(`<span class="tag ${role === 'sector' ? 'tag--confirm' : 'tag--inconnu'}">${escapeHtml(badge)}</span>`);
-  }
+  /* Une seule ligne de méta, sobre : niveau · statut · adresse · distance. */
+  const bits = [];
+  if (level) bits.push(escapeHtml(level.label).toLowerCase());
+  if (school.statut) bits.push(escapeHtml(school.statut.toLowerCase()));
+  const localisation = [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', ');
+  if (localisation) bits.push(escapeHtml(localisation));
+  if (distance !== null && role !== 'sector') bits.push(`à ${formatDistance(distance)}`);
+  if (school.educationPrioritaire) bits.push(escapeHtml(school.educationPrioritaire));
 
-  const meta = [];
-  if (school.adresse) meta.push(escapeHtml(school.adresse));
-  meta.push(escapeHtml([school.codePostal, school.commune].filter(Boolean).join(' ')));
+  const ficheUrl = `etablissement.html?uai=${encodeURIComponent(school.uai)}`;
 
   const card = el('article', { class: classes.join(' ') });
   card.innerHTML = `
     <div class="school-card__body">
       <h3 class="school-card__name">
-        <a href="etablissement.html?uai=${encodeURIComponent(school.uai)}">${escapeHtml(school.nom)}</a>
+        <a href="${ficheUrl}">${escapeHtml(school.nom)}</a>
       </h3>
-      <p class="school-card__meta">${meta.filter(Boolean).join(' · ')}</p>
-      <div class="school-card__tags">${tags.join('')}</div>
-      <div class="school-card__actions"></div>
-    </div>`;
+      <p class="school-card__meta">${bits.filter(Boolean).join(' · ')}</p>
+      ${badge ? `<p class="school-card__badge">${escapeHtml(badge)}</p>` : ''}
+    </div>
+    <div class="school-card__aside"></div>`;
 
-  const actions = card.querySelector('.school-card__actions');
+  const aside = card.querySelector('.school-card__aside');
 
-  if (distance !== null && role !== 'sector') {
-    actions.append(
-      el('span', {
-        class: 'tiny muted',
-        text: `à ${formatDistance(distance)} (distance indicative)`,
-      }),
-    );
-  }
-
-  actions.append(
-    favoriteButton({
-      id: `etablissement-${school.uai}`,
-      type: 'etablissement',
-      label: school.nom,
-      subtitle: [school.codePostal, school.commune].filter(Boolean).join(' '),
-      url: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
-      meta: { uai: school.uai, level: school.level, lat: school.lat, lon: school.lon },
-    }),
+  /* Favori : bouton rond réduit à l'icône. */
+  aside.append(
+    favoriteButton(
+      {
+        id: `etablissement-${school.uai}`,
+        type: 'etablissement',
+        label: school.nom,
+        subtitle: [school.codePostal, school.commune].filter(Boolean).join(' '),
+        url: ficheUrl,
+        meta: { uai: school.uai, level: school.level, lat: school.lat, lon: school.lon },
+      },
+      { iconOnly: true },
+    ),
   );
 
-  actions.append(
+  /* Lien de fiche : discret, typographique, sans bouton. */
+  aside.append(
     el('a', {
-      class: 'btn btn--ghost btn--sm',
-      href: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
-      html: `${icons.book}<span>Voir la fiche</span>`,
+      class: 'school-card__link',
+      href: ficheUrl,
+      html: `Fiche<span aria-hidden="true"> →</span>`,
     }),
   );
 
@@ -106,16 +94,23 @@ export function schoolCard(school, options = {}) {
 }
 
 /** Bandeau de niveau de fiabilité. */
-export function confidenceBlock(level, { title, message } = {}) {
+export function confidenceBlock(level, { title, message, details } = {}) {
   const config = RELIABILITY[level] || RELIABILITY.unknown;
   const icon = level === 'confirmed' ? icons.checkCircle : level === 'partial' ? icons.info : icons.alert;
-  return el('div', { class: `confidence ${config.className}` }, [
+  const children = [
     el('span', { class: 'confidence__icon', html: icon, 'aria-hidden': 'true' }),
     el('div', { class: 'confidence__body' }, [
       el('strong', { text: title || config.label }),
       el('span', { text: message || '' }),
+      details
+        ? el('details', { class: 'confidence__details' }, [
+            el('summary', { text: 'En savoir plus' }),
+            el('p', { text: details }),
+          ])
+        : null,
     ]),
-  ]);
+  ];
+  return el('div', { class: `confidence ${config.className}` }, children.filter(Boolean));
 }
 
 /** Titre d'un groupe de résultats. */
@@ -128,18 +123,27 @@ export function groupHeader(title, count, extra = '') {
 }
 
 /** Encadré d'information (note de méthode, avertissement…). */
-export function noticeBox(message, { variant = 'info', title = '' } = {}) {
+export function noticeBox(message, { variant = 'info', title = '', details } = {}) {
   const icon = variant === 'error' ? icons.alert : variant === 'warn' ? icons.info : icons.info;
+  const body = [title ? el('strong', { text: title }) : null, el('p', { text: message })];
+  if (details) {
+    body.push(
+      el('details', { class: 'notice__details' }, [
+        el('summary', { text: 'En savoir plus' }),
+        el('p', { text: details }),
+      ]),
+    );
+  }
   return el('div', { class: `notice notice--${variant}` }, [
     el('span', { html: icon, 'aria-hidden': 'true' }),
-    el('div', {}, [title ? el('strong', { text: title }) : null, el('p', { text: message })]),
+    el('div', {}, body.filter(Boolean)),
   ]);
 }
 
-/** Bloc « source des données » affiché sous les résultats. */
+/** Bloc « source des données » affiché sous les résultats (replié par défaut). */
 export function sourceNote(entries) {
-  const box = el('div', { class: 'source-note' });
-  box.innerHTML = `<strong>Sources des données</strong><ul style="margin:.5rem 0 0;padding-left:1.1rem">${entries
+  const box = el('details', { class: 'source-note' });
+  box.innerHTML = `<summary>Sources des données et licences</summary><ul>${entries
     .map((entry) => `<li>${escapeHtml(entry)}</li>`)
     .join('')}</ul>`;
   return box;

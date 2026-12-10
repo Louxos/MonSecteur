@@ -182,7 +182,8 @@ function render(container, school) {
   } else if (school.level === 'college') {
     sectorContent.append(
       noticeBox(
-        "La carte scolaire nationale ne porte que sur les collèges publics. Cet établissement privé n'a pas de secteur de recrutement.",
+        "Collège privé : pas de secteur de recrutement.",
+        { details: "La carte scolaire nationale ne porte que sur les collèges publics ; l'admission relève de chaque établissement." },
       ),
     );
   } else if (school.level === 'lycee') {
@@ -190,15 +191,22 @@ function render(container, school) {
     sectorContent.append(
       noticeBox(
         isPro
-          ? "Le recrutement des lycées professionnels s'organise de façon élargie — le plus souvent au niveau du bassin ou de l'académie — selon la formation choisie : il n'y a pas de secteur d'adresse comparable à celui des collèges."
-          : "En seconde générale et technologique, la plupart des académies définissent une zone de desserte (lycée de secteur) qui accorde une priorité d'affectation selon le domicile, dans le cadre d'Affelnet — avec dérogations possibles. Ces zones ne sont pas publiées dans un référentiel national exploitable : consultez le site de votre académie ou votre DSDEN pour connaître le lycée de secteur de votre domicile.",
-        { variant: 'info', title: isPro ? 'Recrutement élargi (voie professionnelle)' : 'Lycée de secteur : selon votre académie' },
+          ? "Lycée professionnel : recrutement élargi (bassin ou académie), pas de secteur d'adresse."
+          : "Lycée de secteur : selon votre académie — renseignez-vous auprès d'elle.",
+        { variant: 'info',
+          details: isPro
+            ? "L'affectation en voie professionnelle dépend de la formation choisie ; les capacités d'accueil sont fixées par le rectorat."
+            : "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles). Ces zones ne sont pas publiées dans un référentiel national exploitable." },
       ),
     );
   } else {
     sectorContent.append(
       noticeBox(
-        "Le secteur d'une école du premier degré est arrêté par la commune ou le regroupement pédagogique intercommunal, avec la DSDEN : il n'est pas publié dans un jeu de données national.",
+        "École du premier degré : secteur fixé par la commune.",
+        {
+          details:
+            "Le rattachement est arrêté par la commune ou le RPI avec la DSDEN ; il n'est pas publié dans un jeu de données national. Contactez votre mairie.",
+        },
       ),
     );
     if (school.circonscription) {
@@ -274,9 +282,11 @@ async function loadSector(school, container) {
   if (!records.length) {
     container.replaceChildren(
       confidenceBlock('unknown', {
-        title: 'Secteur non déterminable avec les données disponibles',
+        title: 'Secteur non déterminable',
         message:
-          "Cet établissement ne figure pas dans la carte scolaire nationale des collèges publics, ou son secteur n'a pas été communiqué.",
+          "Cet établissement ne figure pas dans la carte scolaire nationale, ou son secteur n'a pas été communiqué.",
+        details:
+          "La référence reste la DSDEN du département ou le conseil départemental, responsable de la carte scolaire.",
       }),
     );
     return;
@@ -286,7 +296,9 @@ async function loadSector(school, container) {
   container.replaceChildren(
     confidenceBlock('confirmed', {
       title: 'Secteur confirmé par une source officielle',
-      message: `${records.length} tronçon(s) de voie sont rattachés à cet établissement dans la carte scolaire des collèges publics.`,
+      message: `${records.length} voie(s) rattachée(s) à cet établissement par la carte scolaire nationale.`,
+      details:
+        "Ces tronçons proviennent de la carte scolaire des collèges publics (ministère de l'Éducation nationale) ; la répartition d'une voie entre plusieurs collèges se fait par parité et plages de numéros.",
     }),
   );
 
