@@ -62,6 +62,14 @@ export function formatDate(value) {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+/** Date longue à la française : « 10 décembre 2026 ». */
+export function formatDateLong(value) {
+  if (!value) return '';
+  const date = new Date(String(value).slice(0, 10));
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 /** Formate une date relative (il y a X jours). */
 export function relativeDate(timestamp) {
   if (!timestamp) return '';
@@ -161,6 +169,9 @@ function toggleFavorite(item) {
 /* ------------------------------ Icônes ------------------------------- */
 
 export const icons = {
+  flag: '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="6" height="12" rx="1.8" fill="#13345C"/><rect x="6" width="6" height="12" fill="#FFFFFF" stroke="#D9D3C7" stroke-width="0.5"/><rect x="12" width="6" height="12" rx="1.8" fill="#C8102E"/></svg>',
+  flagDark: '<svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><rect width="6" height="12" rx="1.8" fill="#5E86C1"/><rect x="6" width="6" height="12" fill="#FAF8F3"/><rect x="12" width="6" height="12" rx="1.8" fill="#C8102E"/></svg>',
+  hexagon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4Z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>',

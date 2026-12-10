@@ -21,7 +21,7 @@ const PAGES = [
   'etablissement.html',
   'favoris.html',
   'a-propos.html',
-  'remediements.html',
+  'remerciements.html',
   'mentions-legales.html',
   'confidentialite.html',
   'contact.html',
@@ -90,7 +90,7 @@ test('les pages adressent les exigences légales du cahier des charges', async (
   assert.match(privacy, /CNIL/);
   const contact = await readFile(join(ROOT, 'contact.html'), 'utf8');
   assert.ok(!/<form/.test(contact), 'aucun faux formulaire d\'envoi ne doit être présent');
-  const remerciements = await readFile(join(ROOT, 'remediements.html'), 'utf8');
+  const remerciements = await readFile(join(ROOT, 'remerciements.html'), 'utf8');
   assert.match(remerciements, /louxos-corporation\.netlify\.app/);
   assert.match(remerciements, /Ministère de l’Éducation nationale/);
 });
@@ -101,6 +101,22 @@ test('le pied de page est présent sur chaque page avec les liens clés', async 
     assert.ok(html.includes('mentions-legales.html'), `${page} : lien mentions légales manquant`);
     assert.ok(html.includes('confidentialite.html'), `${page} : lien confidentialité manquant`);
     assert.ok(html.includes('contact.html'), `${page} : lien contact manquant`);
+  }
+});
+
+test('les corrections éditoriales tiennent : LouxosCorporation et remerciements', async () => {
+  for (const page of PAGES) {
+    const html = await readFile(join(ROOT, page), 'utf8');
+    assert.ok(!html.includes('LuxosCorporation'), `${page} : faute « LuxosCorporation »`);
+    assert.ok(!html.includes('remediements.html'), `${page} : lien remediements.html résiduel`);
+  }
+  await access(join(ROOT, 'remerciements.html'));
+});
+
+test('le logo tricolore français est utilisé sur toutes les pages', async () => {
+  for (const page of PAGES) {
+    const html = await readFile(join(ROOT, page), 'utf8');
+    assert.ok(html.includes('logo-tricolore'), `${page} : logo tricolore manquant`);
   }
 });
 

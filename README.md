@@ -9,7 +9,7 @@ et élémentaires de la commune, lycées — avec un niveau de fiabilité affich
 chaque information.
 
 Un projet indépendant créé par **Louxos** dans le cadre de
-[LuxosCorporation](https://louxos-corporation.netlify.app/).
+[LouxosCorporation](https://louxos-corporation.netlify.app/).
 
 ---
 
@@ -118,7 +118,7 @@ MonSecteur/
 │   │   └── …                               ← ui, cards, map, storage, config
 │   ├── vendor/leaflet/                     ← Leaflet 1.9.4 hébergé localement
 │   └── vendor/fonts/                       ← Source Serif 4 & Inter (WOFF2, OFL)
-│   └── img/                                ← logo SVG original + déclinaisons
+│   └── img/                                ← logo SVG original + déclinaisons (dont lockups tricolores)
 ├── scripts/
 │   ├── build-pages.mjs                     ← assembleur de pages + SEO
 │   ├── build-images.mjs                    ← PNG (favicon, icônes, OG) depuis les SVG
@@ -126,6 +126,12 @@ MonSecteur/
 │   └── serve.mjs                           ← serveur de développement
 └── tests/                                  ← tests Node (node:test + jsdom)
 ```
+
+**Identité visuelle.** Le symbole — un « M » formé de deux toits et d'un point
+rouge au creux de la lettre — existe en version claire, sombre, verticale et
+**tricolore** : une barre bleu-blanc-rouge souligne le logotype sur l'en-tête,
+le pied de page et l'image de partage, en clin d'œil sobre à la signature
+française du service. Tout est régénérable par `python3 scripts/generate-logo.py`.
 
 **Le chemin de recherche complet :** l'adresse est géocodée (Géoplateforme) →
 son `citycode` (INSEE) sert de clef pour la carte scolaire et l'annuaire →

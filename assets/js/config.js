@@ -9,7 +9,7 @@ export const SITE = {
   name: 'MonSecteur',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
-  organisation: 'LuxosCorporation',
+  organisation: 'LouxosCorporation',
   organisationUrl: 'https://louxos-corporation.netlify.app/',
   repository: 'https://github.com/Louxos/MonSecteur',
 };

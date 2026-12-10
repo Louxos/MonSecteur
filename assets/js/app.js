@@ -36,7 +36,7 @@ function initFooterBrand() {
   const slot = document.querySelector('[data-footer-logo]');
   if (!slot) return;
   slot.innerHTML =
-    '<img src="assets/img/logo-dark.svg" alt="MonSecteur" width="190" height="38" loading="lazy">';
+    '<img src="assets/img/logo-tricolore-dark.svg" alt="MonSecteur — votre adresse, vos établissements" width="320" height="64" loading="lazy">';
 }
 
 document.addEventListener('DOMContentLoaded', () => {

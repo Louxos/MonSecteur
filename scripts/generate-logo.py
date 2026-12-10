@@ -8,7 +8,8 @@ les résolutions et ne dépend d'aucune police chargée par le navigateur.
 
 Usage :  python3 scripts/generate-logo.py
 Sortie : assets/img/logo.svg, logo-symbol.svg, logo-dark.svg,
-         logo-vertical.svg, favicon.svg, og-image.svg
+         logo-tricolore.svg, logo-tricolore-dark.svg, logo-vertical.svg,
+         favicon.svg, og-image.svg
 """
 from __future__ import annotations
 
@@ -115,6 +116,33 @@ def wordmark(fill: str, size: float, x: float, baseline: float) -> str:
     )
 
 
+def wordmark_advance(size: float) -> float:
+    """Largeur du logotype en unités SVG pour la taille donnée."""
+    total = 0.0
+    for text, weight in WORD_PARTS:
+        _, advance = _shape(text, weight)
+        total += advance
+    total += TRACKING * (len(WORD_PARTS) - 1)
+    return total * size / 1000
+
+
+def tricolore(x: float, y: float, w: float, h: float, light: bool = True) -> str:
+    """Barre tricolore bleu-blanc-rouge, signature française du logo.
+
+    Sur fond clair, la bande blanche reçoit un filet discret pour rester
+    lisible sur l'ivoire ; sur fond sombre, elle est ivoire.
+    """
+    blue = "#13345C" if light else "#5E86C1"
+    stroke = ' stroke="#D9D3C7" stroke-width="0.5"' if light else ""
+    middle = "#FFFFFF" if light else IVORY
+    seg = w / 3
+    return (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{seg:.2f}" height="{h:.1f}" rx="{h / 2:.2f}" fill="{blue}"/>'
+        f'<rect x="{x + seg:.2f}" y="{y:.1f}" width="{seg:.2f}" height="{h:.1f}" fill="{middle}"{stroke}/>'
+        f'<rect x="{x + 2 * seg:.2f}" y="{y:.1f}" width="{seg:.2f}" height="{h:.1f}" rx="{h / 2:.2f}" fill="{RED}"/>'
+    )
+
+
 def write(name: str, content: str) -> None:
     with open(os.path.join(IMG, name), "w", encoding="utf-8") as fp:
         fp.write(content)
@@ -159,18 +187,44 @@ def main() -> None:
         f"</svg>\n",
     )
 
-    # 5. Lockup vertical — canvas de 260 unités pour accueillir le logotype
-    #    (242,6 unités à 42 px) sans rognage, symbole centré au-dessus.
+    # 5. Lockup horizontal tricolore — fond clair (signature française)
+    w40 = wordmark_advance(WORDMARK_SIZE)
     write(
-        "logo-vertical.svg",
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 132" width="260" height="132" '
+        "logo-tricolore.svg",
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" '
         f'role="img" aria-label="MonSecteur">'
-        f'<g transform="translate(98 0)">{mark(NAVY, RED)}</g>'
-        f"{wordmark(NAVY, 42, 8.7, 122)}"
+        f"{mark(NAVY, RED)}"
+        f"{wordmark(NAVY, WORDMARK_SIZE, 80, WORDMARK_BASELINE)}"
+        f"{tricolore(80, 51.5, w40, 3.5, light=True)}"
         f"</svg>\n",
     )
 
-    # 6. Favicon : le symbole sur un fond marine arrondi
+    # 6. Lockup horizontal tricolore — fond sombre (pied de page)
+    write(
+        "logo-tricolore-dark.svg",
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" '
+        f'role="img" aria-label="MonSecteur">'
+        f"{mark(IVORY, RED)}"
+        f"{wordmark(IVORY, WORDMARK_SIZE, 80, WORDMARK_BASELINE)}"
+        f"{tricolore(80, 51.5, w40, 3.5, light=False)}"
+        f"</svg>\n",
+    )
+
+    # 7. Lockup vertical — canvas de 260 unités pour accueillir le logotype
+    #    (242,6 unités à 42 px) sans rognage, symbole centré au-dessus,
+    #    souligné de la barre tricolore.
+    w42 = wordmark_advance(42)
+    write(
+        "logo-vertical.svg",
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 136" width="260" height="136" '
+        f'role="img" aria-label="MonSecteur">'
+        f'<g transform="translate(98 0)">{mark(NAVY, RED)}</g>'
+        f"{tricolore((260 - w42) / 2, 74, w42, 4.5)}"
+        f"{wordmark(NAVY, 42, 8.7, 126)}"
+        f"</svg>\n",
+    )
+
+    # 8. Favicon : le symbole sur un fond marine arrondi
     write(
         "favicon.svg",
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" '
@@ -180,7 +234,8 @@ def main() -> None:
         f"</svg>\n",
     )
 
-    # 7. Image de partage (Open Graph / Twitter)
+    # 9. Image de partage (Open Graph / Twitter)
+    og_w = wordmark_advance(92)
     write(
         "og-image.svg",
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">'
@@ -189,10 +244,11 @@ def main() -> None:
         f'<rect x="0" y="0" width="400" height="10" fill="{RED}"/>'
         f'<g transform="translate(96 140) scale(2.4)">{mark(NAVY, RED)}</g>'
         f"{wordmark(NAVY, 92, 96, 430)}"
-        f'<text x="96" y="500" font-family="Georgia, serif" font-size="34" fill="{SLATE}">'
+        f"{tricolore(96, 470, og_w, 6, light=True)}"
+        f'<text x="96" y="524" font-family="Georgia, serif" font-size="34" fill="{SLATE}">'
         f"Votre adresse, vos établissements.</text>"
-        f'<text x="96" y="556" font-family="Georgia, serif" font-size="26" fill="{SLATE}" opacity="0.82">'
-        f"MonSecteur — le service gratuit de la sectorisation scolaire.</text>"
+        f'<text x="96" y="576" font-family="Georgia, serif" font-size="26" fill="{SLATE}" opacity="0.82">'
+        f"MonSecteur — le service français de la sectorisation scolaire, gratuit et sans compte.</text>"
         f"</svg>\n",
     )
 
