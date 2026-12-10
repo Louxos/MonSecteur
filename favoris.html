@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favoris et historique — MonSecteur</title>
+<meta name="description" content="Retrouvez les adresses recherchées et les établissements enregistrés en favori. Les données sont conservées uniquement dans votre navigateur.">
+<link rel="canonical" href="https://louxos.github.io/MonSecteur/favoris.html">
+<meta name="author" content="Louxos">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonSecteur">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Favoris et historique — MonSecteur">
+<meta property="og:description" content="Retrouvez les adresses recherchées et les établissements enregistrés en favori. Les données sont conservées uniquement dans votre navigateur.">
+<meta property="og:url" content="https://louxos.github.io/MonSecteur/favoris.html">
+<meta property="og:image" content="https://louxos.github.io/MonSecteur/assets/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MonSecteur — Votre adresse, vos établissements.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Favoris et historique — MonSecteur">
+<meta name="twitter:description" content="Retrouvez les adresses recherchées et les établissements enregistrés en favori. Les données sont conservées uniquement dans votre navigateur.">
+<meta name="twitter:image" content="https://louxos.github.io/MonSecteur/assets/img/og-image.png">
+
+<meta name="theme-color" content="#0b2545">
+<meta name="color-scheme" content="light">
+
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+
+<link rel="preload" href="assets/vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/vendor/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+
+</head>
+
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html" aria-label="MonSecteur — accueil">
+      <img src="assets/img/logo.svg" alt="MonSecteur" width="190" height="38">
+      <span class="brand__tag">France</span>
+    </a>
+
+    <nav class="nav nav--desktop" aria-label="Navigation principale">
+      <a href="index.html">Accueil</a>
+      <a href="recherche-adresse.html">Par adresse</a>
+      <a href="recherche-etablissement.html">Par établissement</a>
+      <a href="favoris.html" aria-current="page">Favoris</a>
+      <a href="a-propos.html">À propos</a>
+    </nav>
+
+    <button class="nav--mobile-toggle" type="button" aria-label="Ouvrir le menu"></button>
+  </div>
+
+  <div class="container">
+    <nav class="nav--mobile" aria-label="Navigation mobile">
+      <a href="index.html">Accueil</a>
+      <a href="recherche-adresse.html">Recherche par adresse</a>
+      <a href="recherche-etablissement.html">Recherche par établissement</a>
+      <a href="favoris.html" aria-current="page">Favoris et historique</a>
+      <a href="a-propos.html">À propos</a>
+      <a href="remediements.html">Remerciements</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </div>
+</header>
+
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <p class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>Favoris et historique
+      </p>
+      <h1>Vos favoris et votre historique</h1>
+      <p class="lead">
+        Tout est enregistré dans votre navigateur, sur cet appareil uniquement.
+        Aucun compte n’est nécessaire et rien n’est synchronisé sur un serveur.
+      </p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Favoris et historique">
+      <button class="tab" id="tab-favoris" role="tab" aria-selected="true" aria-controls="panel-favoris" type="button">
+        Favoris (<span id="favoris-count">0</span>)
+      </button>
+      <button class="tab" id="tab-historique" role="tab" aria-selected="false" aria-controls="panel-historique" type="button">
+        Historique (<span id="historique-count">0</span>)
+      </button>
+    </div>
+
+    <section id="panel-favoris" role="tabpanel" aria-labelledby="tab-favoris">
+      <div id="favoris-list"></div>
+    </section>
+
+    <section id="panel-historique" role="tabpanel" aria-labelledby="tab-historique" hidden>
+      <div id="historique-list"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <div data-footer-logo></div>
+        <p class="site-footer__tagline">Votre adresse, vos établissements.</p>
+        <p>
+          MonSecteur est un service numérique gratuit et indépendant qui indique
+          les établissements scolaires de rattachement à partir d’une adresse
+          française, à partir des données officielles publiées par l’État.
+        </p>
+        <p>
+          Un projet de <strong>Louxos</strong>, réalisé dans le cadre de
+          <a href="https://louxos-corporation.netlify.app/" target="_blank" rel="noopener noreferrer">LuxosCorporation</a>.
+        </p>
+      </div>
+
+      <div>
+        <h2>Le service</h2>
+        <ul>
+          <li><a href="recherche-adresse.html">Recherche par adresse</a></li>
+          <li><a href="recherche-etablissement.html">Recherche par établissement</a></li>
+          <li><a href="favoris.html">Favoris et historique</a></li>
+          <li><a href="index.html#fonctionnement">Comment ça marche</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Données</h2>
+        <ul>
+          <li><a href="a-propos.html#sources">Sources officielles</a></li>
+          <li><a href="a-propos.html#methodologie">Méthodologie</a></li>
+          <li><a href="a-propos.html#limites">Limites connues</a></li>
+          <li><a href="confidentialite.html">Données personnelles</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Le projet</h2>
+        <ul>
+          <li><a href="a-propos.html">À propos</a></li>
+          <li><a href="remediements.html">Remerciements</a></li>
+          <li><a href="mentions-legales.html">Mentions légales</a></li>
+          <li><a href="confidentialite.html">Politique de confidentialité</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>© <span data-current-year>2026</span> MonSecteur — créé par Louxos.</span>
+      <span>
+        Données :
+        <a href="https://data.education.gouv.fr/" target="_blank" rel="noopener noreferrer">Éducation nationale</a> ·
+        <a href="https://geoplateforme.fr/" target="_blank" rel="noopener noreferrer">Géoplateforme (IGN)</a> ·
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-favoris.js" type="module"></script>
+</body>
+</html>

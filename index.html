@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonSecteur — Trouvez l'établissement scolaire de votre adresse</title>
+<meta name="description" content="MonSecteur indique les écoles maternelles, élémentaires, collèges et lycées de rattachement à partir de votre adresse française, à partir des données officielles de l'État.">
+<link rel="canonical" href="https://louxos.github.io/MonSecteur/">
+<meta name="author" content="Louxos">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonSecteur">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="MonSecteur — Trouvez l'établissement scolaire de votre adresse">
+<meta property="og:description" content="MonSecteur indique les écoles maternelles, élémentaires, collèges et lycées de rattachement à partir de votre adresse française, à partir des données officielles de l'État.">
+<meta property="og:url" content="https://louxos.github.io/MonSecteur/">
+<meta property="og:image" content="https://louxos.github.io/MonSecteur/assets/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MonSecteur — Votre adresse, vos établissements.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MonSecteur — Trouvez l'établissement scolaire de votre adresse">
+<meta name="twitter:description" content="MonSecteur indique les écoles maternelles, élémentaires, collèges et lycées de rattachement à partir de votre adresse française, à partir des données officielles de l'État.">
+<meta name="twitter:image" content="https://louxos.github.io/MonSecteur/assets/img/og-image.png">
+
+<meta name="theme-color" content="#0b2545">
+<meta name="color-scheme" content="light">
+
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+
+<link rel="preload" href="assets/vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/vendor/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css">
+
+</head>
+
+<body>
+<a class="skip-link" href="#contenu">Aller au contenu principal</a>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="index.html" aria-label="MonSecteur — accueil">
+      <img src="assets/img/logo.svg" alt="MonSecteur" width="190" height="38">
+      <span class="brand__tag">France</span>
+    </a>
+
+    <nav class="nav nav--desktop" aria-label="Navigation principale">
+      <a href="index.html" aria-current="page">Accueil</a>
+      <a href="recherche-adresse.html">Par adresse</a>
+      <a href="recherche-etablissement.html">Par établissement</a>
+      <a href="favoris.html">Favoris</a>
+      <a href="a-propos.html">À propos</a>
+    </nav>
+
+    <button class="nav--mobile-toggle" type="button" aria-label="Ouvrir le menu"></button>
+  </div>
+
+  <div class="container">
+    <nav class="nav--mobile" aria-label="Navigation mobile">
+      <a href="index.html" aria-current="page">Accueil</a>
+      <a href="recherche-adresse.html">Recherche par adresse</a>
+      <a href="recherche-etablissement.html">Recherche par établissement</a>
+      <a href="favoris.html">Favoris et historique</a>
+      <a href="a-propos.html">À propos</a>
+      <a href="remediements.html">Remerciements</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </div>
+</header>
+
+
+<main id="contenu">
+
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <p class="hero__tag">Service public gratuit · France entière</p>
+        <h1 class="hero__title">Votre adresse,<br>vos établissements.</h1>
+        <p class="hero__subtitle">
+          Dans certaines villes, le collège change selon la rue — voire selon le
+          numéro. MonSecteur vous indique l’établissement de rattachement de votre
+          adresse, à partir des <strong>données officielles</strong> publiées par
+          l’État.
+        </p>
+        <p>
+          <a class="btn btn--primary" href="recherche-adresse.html">Rechercher par adresse</a>
+          <a class="btn btn--secondary" href="recherche-etablissement.html">Rechercher un établissement</a>
+        </p>
+      </div>
+
+      <div class="search-panel">
+        <h2 class="search-panel__title">Saisissez votre adresse</h2>
+        <p class="search-panel__hint">
+          Numéro et rue, ou simplement le code postal et la commune.
+        </p>
+        <form id="home-search-form" autocomplete="off">
+          <label class="visually-hidden" for="home-address-input">Adresse française</label>
+          <div class="search-field">
+            <input
+              class="input"
+              type="search"
+              id="home-address-input"
+              name="adresse"
+              placeholder="12 rue de la République, 69002 Lyon"
+              aria-describedby="home-search-hint"
+              required>
+            <button class="search-field__submit" type="submit" aria-label="Rechercher">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+              </svg>
+            </button>
+          </div>
+          <p class="field__hint" id="home-search-hint">
+            Les suggestions proviennent de la Base Adresse Nationale (Géoplateforme de l’IGN).
+          </p>
+        </form>
+        <div class="search-panel__actions">
+          <a class="btn btn--ghost btn--sm" href="favoris.html">Mes favoris</a>
+          <a class="btn btn--ghost btn--sm" href="a-propos.html#sources">Les sources de données</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--offwhite" id="fonctionnement">
+    <div class="container">
+      <div class="section__head">
+        <h2>Ce que MonSecteur vous donne</h2>
+        <p>
+          Un service sobre : une recherche, des résultats sourcés, et rien que
+          les données officielles permettent réellement d’affirmer.
+        </p>
+      </div>
+
+      <div class="grid grid--3">
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 4 9 4.5-9 4.5-9-4.5Z"></path>
+              <path d="M6.5 10.8v5.4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-5.4"></path>
+              <path d="M21 8.5v5"></path>
+            </svg>
+          </div>
+          <h3>Le collège de secteur</h3>
+          <p>
+            La carte scolaire officielle des collèges publics indique, voie par
+            voie, le collège de rattachement de votre adresse.
+          </p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"></path>
+              <circle cx="12" cy="10" r="2.5"></circle>
+            </svg>
+          </div>
+          <h3>Les écoles de la commune</h3>
+          <p>
+            Écoles maternelles et élémentaires référencées dans l’Annuaire de
+            l’Éducation nationale, avec leur statut et leur rattachement.
+          </p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5Z"></path>
+              <path d="M9 4v13M15 6.5v13"></path>
+            </svg>
+          </div>
+          <h3>Une carte lisible</h3>
+          <p>
+            Votre adresse, le collège de secteur et les établissements voisins
+            sont affichés sur une carte interactive, avec leur position exacte.
+          </p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 5 5.8v5.4c0 4.3 2.9 8.2 7 9.4 4.1-1.2 7-5.1 7-9.4V5.8Z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </div>
+          <h3>Une réponse sourcée</h3>
+          <p>
+            Chaque résultat indique sa source, sa date de mise à jour et son
+            niveau de fiabilité. Aucune approximation n’est présentée comme
+            certaine.
+          </p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"></path>
+            </svg>
+          </div>
+          <h3>Vos favoris, chez vous</h3>
+          <p>
+            Les adresses et établissements enregistrés restent sur votre appareil.
+            Aucun compte, aucun envoi vers un serveur.
+          </p>
+        </article>
+
+        <article class="feature">
+          <div class="feature__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7.5V12l3 2"></path>
+            </svg>
+          </div>
+          <h3>Gratuit et sans compte</h3>
+          <p>
+            Aucune inscription, aucun abonnement, aucune clé d’API payante.
+            Le service est hébergé gratuitement sur GitHub Pages.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid grid--2">
+        <div>
+          <h2>Comment ça marche</h2>
+          <ol class="steps">
+            <li>
+              <h3>Vous saisissez votre adresse</h3>
+              <p>
+                La liste déroulante propose des adresses françaises réelles,
+                issues de la Base Adresse Nationale.
+              </p>
+            </li>
+            <li>
+              <h3>Nous interrogeons les données de l’État</h3>
+              <p>
+                La carte scolaire des collèges publics et l’Annuaire de
+                l’Éducation nationale sont consultés pour la commune concernée.
+              </p>
+            </li>
+            <li>
+              <h3>Nous affichons la réponse et ses sources</h3>
+              <p>
+                Collège de secteur, écoles de la commune, lycées, carte et
+                niveau de fiabilité de chaque information.
+              </p>
+            </li>
+          </ol>
+          <p>
+            <a class="btn btn--secondary" href="recherche-adresse.html">Commencer une recherche</a>
+          </p>
+        </div>
+
+        <div>
+          <h2>Une recherche dans l’autre sens</h2>
+          <p>
+            Vous connaissez déjà l’établissement ? Recherchez-le par son nom,
+            parmi les écoles maternelles, élémentaires, collèges et lycées de
+            France.
+          </p>
+          <ul>
+            <li>Fiche détaillée : adresse, commune, coordonnées, site officiel.</li>
+            <li>Localisation sur la carte.</li>
+            <li>Secteur officiel du collège, lorsqu’il existe.</li>
+          </ul>
+          <p>
+            <a class="btn btn--secondary" href="recherche-etablissement.html">Rechercher un établissement</a>
+          </p>
+
+          <div class="callout">
+            <p class="mb-0">
+              <strong>Une précision importante.</strong> L’établissement le plus
+              proche de votre domicile n’est pas forcément votre établissement de
+              secteur. MonSecteur ne présente jamais une proximité géographique
+              comme une sectorisation.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--navy">
+    <div class="container">
+      <div class="section__head">
+        <h2>Couverture du service</h2>
+        <p>
+          MonSecteur couvre la France : métropole, départements et régions
+          d’outre-mer, et collectivités et territoires français d’outre-mer lorsqu’une donnée
+          officielle est disponible.
+        </p>
+      </div>
+      <div class="grid grid--3">
+        <div>
+          <h3>Collèges publics</h3>
+          <p>
+            La carte scolaire nationale couvre 95 départements sur 101 pour
+            l’année scolaire en cours. Les six départements restants sont
+            signalés explicitement lorsqu’une adresse y est située.
+          </p>
+        </div>
+        <div>
+          <h3>Premier degré</h3>
+          <p>
+            L’Annuaire de l’Éducation nationale recense les écoles maternelles
+            et élémentaires de France métropolitaine et d’outre-mer. Le secteur
+            d’école, lui, dépend de décisions locales.
+          </p>
+        </div>
+        <div>
+          <h3>Lycées</h3>
+          <p>
+            Tous les lycées sont référencés, mais la notion de « secteur » ne
+            s’applique pas à eux : l’affectation repose sur les vœux et la
+            carte des formations de l’académie.
+          </p>
+        </div>
+      </div>
+      <p style="margin-top:1.5rem">
+        <a class="btn btn--secondary" href="a-propos.html#limites">Consulter les limites connues</a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <div data-footer-logo></div>
+        <p class="site-footer__tagline">Votre adresse, vos établissements.</p>
+        <p>
+          MonSecteur est un service numérique gratuit et indépendant qui indique
+          les établissements scolaires de rattachement à partir d’une adresse
+          française, à partir des données officielles publiées par l’État.
+        </p>
+        <p>
+          Un projet de <strong>Louxos</strong>, réalisé dans le cadre de
+          <a href="https://louxos-corporation.netlify.app/" target="_blank" rel="noopener noreferrer">LuxosCorporation</a>.
+        </p>
+      </div>
+
+      <div>
+        <h2>Le service</h2>
+        <ul>
+          <li><a href="recherche-adresse.html">Recherche par adresse</a></li>
+          <li><a href="recherche-etablissement.html">Recherche par établissement</a></li>
+          <li><a href="favoris.html">Favoris et historique</a></li>
+          <li><a href="index.html#fonctionnement">Comment ça marche</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Données</h2>
+        <ul>
+          <li><a href="a-propos.html#sources">Sources officielles</a></li>
+          <li><a href="a-propos.html#methodologie">Méthodologie</a></li>
+          <li><a href="a-propos.html#limites">Limites connues</a></li>
+          <li><a href="confidentialite.html">Données personnelles</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Le projet</h2>
+        <ul>
+          <li><a href="a-propos.html">À propos</a></li>
+          <li><a href="remediements.html">Remerciements</a></li>
+          <li><a href="mentions-legales.html">Mentions légales</a></li>
+          <li><a href="confidentialite.html">Politique de confidentialité</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>© <span data-current-year>2026</span> MonSecteur — créé par Louxos.</span>
+      <span>
+        Données :
+        <a href="https://data.education.gouv.fr/" target="_blank" rel="noopener noreferrer">Éducation nationale</a> ·
+        <a href="https://geoplateforme.fr/" target="_blank" rel="noopener noreferrer">Géoplateforme (IGN)</a> ·
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-home.js" type="module"></script>
+</body>
+</html>

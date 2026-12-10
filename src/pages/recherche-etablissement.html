@@ -1,0 +1,86 @@
+---
+title: Recherche par établissement — MonSecteur
+description: Recherchez une école maternelle, une école élémentaire, un collège ou un lycée en France, et consultez sa fiche complète et sa localisation.
+nav: recherche-etablissement
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <p class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>Recherche par établissement
+      </p>
+      <h1>Rechercher un établissement</h1>
+      <p class="lead">
+        Entrez le nom d’une école, d’un collège ou d’un lycée. Vous obtiendrez sa
+        fiche complète, sa position sur la carte et, pour les collèges publics,
+        le secteur officiel qui lui est rattaché.
+      </p>
+    </div>
+
+    <section class="search-panel" aria-labelledby="etab-form-title">
+      <h2 class="search-panel__title" id="etab-form-title">Nom de l’établissement</h2>
+      <form id="school-form" autocomplete="off">
+        <div class="grid grid--2" style="gap:1rem">
+          <div class="field" style="margin-bottom:.6rem">
+            <label class="field__label" for="school-type">Type d’établissement</label>
+            <select class="select" id="school-type" name="type">
+              <option value="">Tous les types</option>
+              <option value="maternelle">École maternelle</option>
+              <option value="elementaire">École élémentaire</option>
+              <option value="college">Collège</option>
+              <option value="lycee">Lycée</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:.6rem">
+            <label class="field__label" for="school-name">Nom de l’établissement</label>
+            <div class="search-field">
+              <input
+                class="input"
+                type="search"
+                id="school-name"
+                name="nom"
+                placeholder="Collège Victor Hugo"
+                aria-describedby="school-hint"
+                required>
+              <button class="search-field__submit" type="submit" aria-label="Rechercher">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.5-3.5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="field__hint" id="school-hint">
+          Recherche dans l’Annuaire de l’Éducation nationale (établissements
+          publics et privés de France métropolitaine et d’outre-mer).
+        </p>
+      </form>
+    </section>
+
+    <section style="margin-top:1.6rem" aria-live="polite">
+      <div id="school-results"></div>
+    </section>
+
+    <section id="school-map-section" hidden style="margin-top:1.6rem">
+      <div class="map">
+        <div class="map__canvas" id="school-map" role="application" aria-label="Carte des établissements trouvés"></div>
+        <div class="map__bar" id="school-map-bar"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-etablissement-search.js" type="module"></script>
+</body>
+</html>

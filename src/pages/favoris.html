@@ -1,0 +1,49 @@
+---
+title: Favoris et historique — MonSecteur
+description: Retrouvez les adresses recherchées et les établissements enregistrés en favori. Les données sont conservées uniquement dans votre navigateur.
+nav: favoris
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <p class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>Favoris et historique
+      </p>
+      <h1>Vos favoris et votre historique</h1>
+      <p class="lead">
+        Tout est enregistré dans votre navigateur, sur cet appareil uniquement.
+        Aucun compte n’est nécessaire et rien n’est synchronisé sur un serveur.
+      </p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Favoris et historique">
+      <button class="tab" id="tab-favoris" role="tab" aria-selected="true" aria-controls="panel-favoris" type="button">
+        Favoris (<span id="favoris-count">0</span>)
+      </button>
+      <button class="tab" id="tab-historique" role="tab" aria-selected="false" aria-controls="panel-historique" type="button">
+        Historique (<span id="historique-count">0</span>)
+      </button>
+    </div>
+
+    <section id="panel-favoris" role="tabpanel" aria-labelledby="tab-favoris">
+      <div id="favoris-list"></div>
+    </section>
+
+    <section id="panel-historique" role="tabpanel" aria-labelledby="tab-historique" hidden>
+      <div id="historique-list"></div>
+    </section>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-favoris.js" type="module"></script>
+</body>
+</html>

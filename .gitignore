@@ -1,0 +1,14 @@
+# Dépendances
+node_modules/
+
+# Artefacts de build Python (génération du logo)
+__pycache__/
+*.pyc
+
+# Environnement et système
+.DS_Store
+Thumbs.db
+*.log
+
+# Tmp local
+tmp/

@@ -1,0 +1,327 @@
+/**
+ * MonSecteur — clients des sources de données officielles.
+ *
+ * Les requêtes sont faites directement depuis le navigateur vers les API
+ * publiques (CORS ouvert, aucune clé requise). Aucun serveur intermédiaire.
+ */
+
+import { ANNUAIRE_FIELDS, SECTEUR_FIELDS, SOURCES } from './config.js';
+
+const DEFAULT_TIMEOUT = 15000;
+
+/** Erreur enrichie pour distinguer panne réseau, quota, etc. */
+export class ApiError extends Error {
+  constructor(message, { status = 0, kind = 'network', cause } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.kind = kind;
+    this.cause = cause;
+  }
+}
+
+const cache = new Map();
+
+/**
+ * Requête JSON avec délai d'attente maximal et annulation.
+ */
+async function fetchJSON(url, { signal, timeout = DEFAULT_TIMEOUT, useCache = true } = {}) {
+  const key = useCache ? url : null;
+  if (key && cache.has(key)) return cache.get(key);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const onAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+      referrerPolicy: 'no-referrer',
+    });
+    if (!response.ok) {
+      throw new ApiError(`Le service a répondu ${response.status}.`, {
+        status: response.status,
+        kind: response.status === 429 ? 'quota' : 'http',
+      });
+    }
+    const data = await response.json();
+    if (key) {
+      cache.set(key, data);
+      if (cache.size > 80) cache.delete(cache.keys().next().value);
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error.name === 'AbortError') {
+      throw new ApiError('La requête a été annulée.', { kind: 'abort', cause: error });
+    }
+    throw new ApiError(
+      "Impossible de joindre le service de données. Vérifiez votre connexion internet.",
+      { kind: 'network', cause: error },
+    );
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Adresse — Géoplateforme (Base Adresse Nationale)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Autocomplétion d'adresses françaises.
+ * @param {string} query  saisie utilisateur
+ * @param {object} options
+ * @returns {Promise<Array<object>>} suggestions normalisées
+ */
+export async function searchAddresses(query, { limit = 8, signal } = {}) {
+  const q = String(query || '').trim();
+  if (q.length < 3) return [];
+
+  const url = new URL(SOURCES.geopf.url);
+  url.searchParams.set('q', q);
+  url.searchParams.set('limit', String(limit));
+  url.searchParams.set('autocomplete', 'true');
+
+  const data = await fetchJSON(url.toString(), { signal });
+  const features = Array.isArray(data?.features) ? data.features : [];
+  return features.map(normaliseFeature).filter(Boolean);
+}
+
+/** Normalise une réponse Géoplateforme en objet exploitable. */
+function normaliseFeature(feature) {
+  const p = feature?.properties || {};
+  const coords = feature?.geometry?.coordinates || [];
+  if (!p.label) return null;
+  const [lon, lat] = coords;
+  return {
+    label: p.label,
+    name: p.name || p.label,
+    street: p.street || '',
+    housenumber: p.housenumber || '',
+    postcode: p.postcode || '',
+    city: p.city || '',
+    citycode: p.citycode || '',
+    depcode: p.depcode || '',
+    context: p.context || '',
+    type: p.type || '',
+    score: typeof p.score === 'number' ? p.score : 0,
+    lon: typeof lon === 'number' ? lon : null,
+    lat: typeof lat === 'number' ? lat : null,
+    id: p.id || '',
+    banId: p.banId || '',
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Éducation nationale — API OpenDataSoft v2.1                          */
+/* ------------------------------------------------------------------ */
+
+function odsUrl(dataset, params) {
+  const url = new URL(
+    `https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/${dataset}/records`,
+  );
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  return url.toString();
+}
+
+/** Échappe une valeur pour une clause `where` ODSQL. */
+function odsString(value) {
+  return String(value).replace(/["\\]/g, ' ').trim();
+}
+
+/**
+ * Établissements d'une commune (Annuaire de l'Éducation nationale).
+ */
+export async function schoolsInCommune(communeCode, { signal } = {}) {
+  if (!communeCode) return [];
+  const url = odsUrl(SOURCES.annuaire.dataset, {
+    where: `code_commune="${odsString(communeCode)}"`,
+    select: ANNUAIRE_FIELDS,
+    limit: 100,
+    order_by: 'type_etablissement',
+  });
+  const data = await fetchJSON(url, { signal });
+  return (data?.results || []).map(normaliseSchool);
+}
+
+/**
+ * Recherche d'établissements par nom.
+ *
+ * @param {string} query    texte saisi
+ * @param {object} options
+ * @param {string} options.filter  condition ODSQL supplémentaire (ex. `ecole_maternelle = 1`)
+ */
+export async function searchSchools(query, { filter = '', limit = 30, signal } = {}) {
+  const q = odsString(query);
+  if (q.length < 2) return [];
+  const filters = [`search(nom_etablissement, "${q}")`];
+  if (filter) filters.push(filter);
+  const url = odsUrl(SOURCES.annuaire.dataset, {
+    where: filters.join(' and '),
+    select: ANNUAIRE_FIELDS,
+    limit,
+  });
+  const data = await fetchJSON(url, { signal });
+  return (data?.results || []).map(normaliseSchool);
+}
+
+/**
+ * Fiche d'un établissement à partir de son numéro UAI (= identifiant RNE
+ * dans la carte scolaire des collèges publics).
+ */
+export async function schoolByUai(uai, { signal } = {}) {
+  if (!uai) return null;
+  const url = odsUrl(SOURCES.annuaire.dataset, {
+    where: `identifiant_de_l_etablissement="${odsString(uai)}"`,
+    select: ANNUAIRE_FIELDS,
+    limit: 1,
+  });
+  const data = await fetchJSON(url, { signal });
+  const results = data?.results || [];
+  return results.length ? normaliseSchool(results[0]) : null;
+}
+
+/**
+ * Secteurs de collège public pour une commune (carte scolaire).
+ */
+export async function sectorRecordsForCommune(communeCode, { signal } = {}) {
+  if (!communeCode) return [];
+  const url = odsUrl(SOURCES.carteScolaire.dataset, {
+    where: `code_insee="${odsString(communeCode)}"`,
+    select: SECTEUR_FIELDS,
+    limit: 1000,
+  });
+  const data = await fetchJSON(url, { signal });
+  return data?.results || [];
+}
+
+/**
+ * Secteurs rattachés à un collège donné (par numéro RNE).
+ */
+export async function sectorRecordsForCollege(rne, { signal } = {}) {
+  if (!rne) return [];
+  const url = odsUrl(SOURCES.carteScolaire.dataset, {
+    where: `code_rne="${odsString(rne)}"`,
+    select: SECTEUR_FIELDS,
+    limit: 1000,
+  });
+  const data = await fetchJSON(url, { signal });
+  return data?.results || [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Normalisation des établissements                                      */
+/* ------------------------------------------------------------------ */
+
+/** Comparaison sans accents ni casse. */
+function stripAccents(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Détermine le niveau (maternelle / élémentaire / collège / lycée). */
+export function detectLevel(school) {
+  const type = stripAccents(school.type || school.type_etablissement);
+  const nature = stripAccents(school.nature || school.libelle_nature);
+  const natureCode = Number(school.codeNature ?? school.code_nature);
+
+  if (type.includes('college') || nature.includes('college') || natureCode === 340) return 'college';
+  if (type.includes('lycee') || nature.startsWith('lycee') ||
+      (natureCode >= 300 && natureCode < 400)) return 'lycee';
+  if (natureCode === 101) return 'maternelle';
+  if (natureCode === 151) return 'elementaire';
+  if (type.includes('ecole') || nature.includes('maternelle') || nature.includes('elementaire')) {
+    if (Number(school.ecoleMaternelle) === 1 || nature.includes('maternelle')) return 'maternelle';
+    if (Number(school.ecoleElementaire) === 1 || nature.includes('elementaire')) return 'elementaire';
+  }
+  if (nature.includes('maternelle')) return 'maternelle';
+  if (nature.includes('elementaire')) return 'elementaire';
+  return null;
+}
+
+/**
+ * Tous les niveaux auxquels un établissement se rattache.
+ * Une école primaire peut porter à la fois une classe de maternelle et une
+ * classe d'élémentaire : elle apparaît alors dans les deux groupes.
+ */
+export function detectLevels(school) {
+  const levels = [];
+  const nature = stripAccents(school.nature || school.libelle_nature);
+  const type = stripAccents(school.type || school.type_etablissement);
+  if (Number(school.ecoleMaternelle) === 1 || nature.includes('maternelle')) levels.push('maternelle');
+  if (Number(school.ecoleElementaire) === 1 || nature.includes('elementaire')) levels.push('elementaire');
+  const main = detectLevel(school);
+  if (main && !levels.includes(main)) levels.push(main);
+  if (type.includes('ecole') && !levels.length) levels.push('elementaire');
+  return levels;
+}
+
+/** Adresse complète lisible d'un établissement. */
+export function schoolAddress(school) {
+  return [school.adresse_1, school.adresse_2, school.adresse_3]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** Normalise une fiche de l'annuaire. */
+function normaliseSchool(raw) {
+  const position = raw.position || {};
+  const lon = typeof position.lon === 'number' ? position.lon : (typeof raw.longitude === 'number' ? raw.longitude : null);
+  const lat = typeof position.lat === 'number' ? position.lat : (typeof raw.latitude === 'number' ? raw.latitude : null);
+  const school = {
+    uai: raw.identifiant_de_l_etablissement || '',
+    nom: raw.nom_etablissement || '',
+    type: raw.type_etablissement || '',
+    nature: raw.libelle_nature || '',
+    codeNature: raw.code_nature,
+    ecoleMaternelle: raw.ecole_maternelle,
+    ecoleElementaire: raw.ecole_elementaire,
+    statut: raw.statut_public_prive || '',
+    adresse: schoolAddress(raw),
+    codePostal: raw.code_postal || '',
+    commune: raw.nom_commune || '',
+    codeCommune: raw.code_commune || '',
+    codeDepartement: raw.code_departement || '',
+    departement: raw.libelle_departement || '',
+    codeAcademie: raw.code_academie || '',
+    academie: raw.libelle_academie || '',
+    codeRegion: raw.code_region || '',
+    region: raw.libelle_region || '',
+    lon,
+    lat,
+    web: raw.web || '',
+    mail: raw.mail || '',
+    telephone: raw.telephone || '',
+    circonscription: raw.nom_circonscription || '',
+    codeCirconscription: raw.code_circonscription || '',
+    etablissementMere: raw.etablissement_mere || '',
+    typeRattachement: raw.type_rattachement_etablissement_mere || '',
+    rpiConcentre: raw.rpi_concentre,
+    rpiDisperse: raw.rpi_disperse,
+    educationPrioritaire: raw.appartenance_education_prioritaire || '',
+    dateOuverture: raw.date_ouverture || '',
+    dateMaj: raw.date_maj_ligne || '',
+    etat: raw.etat || '',
+    ministere: raw.ministere_tutelle || '',
+    ficheOnisep: raw.fiche_onisep || '',
+  };
+  school.level = detectLevel(school);
+  school.levels = detectLevels(school);
+  school.isPublic = /public/i.test(school.statut);
+  return school;
+}
+
+export { fetchJSON, odsUrl };

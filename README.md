@@ -1,2 +1,180 @@
 # MonSecteur
-MonSecteur 🇫🇷 — Trouvez les établissements scolaires de secteur à partir d'une adresse, partout en France.
+
+**Votre adresse, vos établissements.**
+
+MonSecteur est un service numérique français, gratuit et sans compte, qui aide à
+connaître les **établissements scolaires de rattachement** d'une adresse : collège
+de secteur d'après la carte scolaire officielle du ministère, écoles maternelles
+et élémentaires de la commune, lycées — avec un niveau de fiabilité affiché pour
+chaque information.
+
+Un projet indépendant créé par **Louxos** dans le cadre de
+[LuxosCorporation](https://louxos-corporation.netlify.app/).
+
+---
+
+## Le projet en deux minutes
+
+Dans de nombreuses villes, le collège de rattachement change selon la rue —
+parfois selon le numéro (pair/impair). MonSecteur permet de saisir une adresse
+française et de connaître, quand les données officielles le permettent,
+l'établissement correspondant.
+
+Le principe fondateur du service :
+
+> **La proximité géographique n'est pas une preuve de sectorisation.**
+> MonSecteur n'affiche un établissement comme « de secteur » que si une source
+> officielle le dit. Sinon, il l'explique clairement.
+
+### Les trois niveaux de fiabilité
+
+| État | Signification |
+| --- | --- |
+| **Secteur confirmé par une source officielle** | La carte scolaire rattache explicitement le tronçon de voie à cet établissement. |
+| **Information officielle disponible mais à confirmer** | L'information existe et est officielle, mais elle ne permet pas de conclure pour l'adresse saisie (cas des écoles du premier degré). |
+| **Secteur non déterminable** | La donnée n'existe pas ou n'est pas assez précise ; l'écran indique ce qui manque et vers qui se tourner. |
+
+Chaque résultat affiche ses **sources** et la **date de consultation**.
+
+---
+
+## Fonctionnalités
+
+- **Recherche par adresse** avec autocomplétion de la Base Adresse Nationale
+  (navigation clavier complète, saisie manuelle possible) ;
+- **Collège de secteur** déterminé par correspondance exacte de voie, de numéro
+  et de parité dans la carte scolaire officielle ;
+- **Écoles maternelles et élémentaires** de la commune, présentées comme données
+  communales à confirmer localement — jamais comme un secteur déduit ;
+- **Lycées** de la commune, informatifs (la sectorisation ne s'applique pas au lycée) ;
+- **Recherche par établissement** (nom, avec filtre par niveau) et **fiche détaillée** :
+  adresse, statut, coordonnées, circonscription, rattachements, site officiel ;
+- **Fiche collège** : liste des voies du secteur officiel et tracé indicatif sur la carte ;
+- **Carte interactive** (Leaflet + fonds OpenStreetMap) : adresse, établissements,
+  repères couleur, fenêtres d'information ;
+- **Favoris et historique** enregistrés dans le navigateur (localStorage),
+  consultables et effaçables depuis une page dédiée ;
+- **Accessibilité** : navigation clavier, rôles ARIA sur la combobox, libellés
+  explicites, contrastes soignés, `lang="fr"`, skip-link ;
+- **SEO** : titres et descriptions par page, Open Graph, sitemap, robots.txt,
+  manifeste web, favicon SVG.
+
+## Ce que le service ne fait pas (volontairement)
+
+- Il **n'infère jamais** un secteur à partir de la distance la plus courte ;
+- Il **n'affiche pas** d'école de secteur au premier degré : cette décision relève
+  de la commune ou du RPI avec la DSDEN et n'existe pas dans un jeu de données
+  national — le service l'explique à la place ;
+- Il ne gère ni les **dérogations**, ni les **affectations réelles** (Affelnet),
+  qui relèvent de l'administration ;
+- Il ne fonctionne que pour la **France** (métropole et DROM-COM quand les données
+  existent).
+
+---
+
+## Sources officielles
+
+| Source | Organisme | Usage | Licence |
+| --- | --- | --- | --- |
+| [Géoplateforme — géocodage](https://data.geopf.fr/geocodage/search/) | IGN / Etalab (BAN) | Autocomplétion et géocodage des adresses | Licence Ouverte v2.0 / ODbL |
+| [Carte scolaire des collèges publics](https://data.education.gouv.fr/explore/dataset/fr-en-carte-scolaire-colleges-publics/) | Ministère de l'Éducation nationale (DGESCO) | Tronçons de voies ↔ collège de rattachement | Licence Ouverte v2.0 |
+| [Annuaire de l'Éducation nationale](https://data.education.gouv.fr/explore/dataset/fr-en-annuaire-education/) | Ministère de l'Éducation nationale (DNE) | Fiches établissements, statut, coordonnées | Licence Ouverte v2.0 |
+| [Fonds de carte OpenStreetMap](https://www.openstreetmap.org/copyright) | Contributeurs OSM | Visualisation cartographique | ODbL |
+
+**Limites connues des données :**
+
+- La carte scolaire nationale couvre **95 départements sur 101** pour l'année en
+  cours (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique
+  et Mayotte n'ont pas transmis leur carte) ; le service l'indique explicitement
+  pour les adresses concernées ;
+- La maille de la carte scolaire est le **tronçon de voie** : une voie peut être
+  répartie entre plusieurs collèges selon la parité ;
+- L'annuaire décrit l'implantation des établissements, pas leur secteur ;
+- Les données sont celles de l'année scolaire en cours ; la date de consultation
+  est affichée avec chaque résultat.
+
+Ces sources sont utilisées sans clé d'API et sans coût : aucun service payant
+n'est mobilisé.
+
+---
+
+## Architecture
+
+Site **100 % statique**, sans backend, sans base de données, sans compte :
+
+```
+MonSecteur/
+├── index.html, recherche-adresse.html, …   ← pages générées (racine = site publié)
+├── src/
+│   ├── pages/                              ← sources des pages (front-matter + HTML)
+│   └── partials/                           ← head, header, footer partagés
+├── assets/
+│   ├── css/style.css                       ← design system (mobile-first)
+│   ├── js/                                 ← ES modules métier
+│   │   ├── api.js                          ← Géoplateforme + ODS (annuaire, carte scolaire)
+│   │   ├── sector.js                       ← moteur de correspondance au secteur
+│   │   ├── autocomplete.js                 ← combobox BAN accessible
+│   │   ├── page-*.js                       ← logique propre à chaque page
+│   │   └── …                               ← ui, cards, map, storage, config
+│   ├── vendor/leaflet/                     ← Leaflet 1.9.4 hébergé localement
+│   └── vendor/fonts/                       ← Source Serif 4 & Inter (WOFF2, OFL)
+│   └── img/                                ← logo SVG original + déclinaisons
+├── scripts/
+│   ├── build-pages.mjs                     ← assembleur de pages + SEO
+│   ├── build-images.mjs                    ← PNG (favicon, icônes, OG) depuis les SVG
+│   ├── generate-logo.py                    ← générateur du logo (fontTools + HarfBuzz)
+│   └── serve.mjs                           ← serveur de développement
+└── tests/                                  ← tests Node (node:test + jsdom)
+```
+
+**Le chemin de recherche complet :** l'adresse est géocodée (Géoplateforme) →
+son `citycode` (INSEE) sert de clef pour la carte scolaire et l'annuaire →
+`sector.js` compare le numéro saisi aux tronçons officiels (plages de numéros,
+parité, indice de répétition) → le résultat est présenté avec son niveau de
+fiabilité et ses sources.
+
+**Confidentialité par construction :** aucun traceur, aucun cookie, aucune donnée
+envoyée à un serveur applicatif. Les requêtes d'adresses et d'établissements sont
+adressées directement par le navigateur aux API publiques ci-dessus ; les favoris
+et l'historique restent dans le navigateur.
+
+---
+
+## Développement
+
+Prérequis : Node.js ≥ 20, Python 3 (uniquement pour régénérer le logo).
+
+```bash
+npm install            # dépendances de développement (sharp, jsdom)
+npm run build          # pages + images (les pages générées sont committées)
+npm test               # 49 tests (moteur de secteur, API, stockage, DOM, site)
+npm run serve          # serveur local sur http://localhost:8080
+```
+
+Le site publié est la racine du dépôt : les pages générées sont commitées, ce qui
+garantit que GitHub Pages sert exactement ce qui a été testé.
+
+### Déploiement GitHub Pages
+
+GitHub Pages est configuré pour publier la branche `main` à la racine.
+À la fusion de cette branche dans `main`, le site est servi à
+`https://louxos.github.io/MonSecteur/` sans étape de compilation côté Pages
+(le fichier `.nojekyll` désactive le traitement Jekyll).
+
+---
+
+## Contribuer
+
+Les signalements d'erreur (commune, voie, numéro, établissement attendu) et les
+propositions sont bienvenus dans les
+[issues GitHub](https://github.com/Louxos/MonSecteur/issues). Voir la
+[page contact](https://github.com/Louxos/MonSecteur#readme) du site pour les
+canaux appropriés à chaque type de demande.
+
+## Licence
+
+Code source sous [licence MIT](LICENSE) (Copyright 2026 Louxos).
+Les données publiques réutilisées restent soumises à leurs licences propres
+(Licence Ouverte 2.0, ODbL) ; les fontes Source Serif 4 et Inter sont sous
+SIL Open Font License 1.1. Le logo et l'identité visuelle sont des créations
+originales de l'auteur.

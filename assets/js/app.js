@@ -1,0 +1,47 @@
+/**
+ * MonSecteur — comportements partagés par toutes les pages.
+ */
+
+import { icons } from './ui.js';
+
+function initMobileNav() {
+  const toggle = document.querySelector('.nav--mobile-toggle');
+  const menu = document.querySelector('.nav--mobile');
+  if (!toggle || !menu) return;
+  toggle.innerHTML = icons.menu;
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'menu-mobile');
+  menu.id = 'menu-mobile';
+  toggle.addEventListener('click', () => {
+    const open = menu.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+}
+
+function initCurrentYear() {
+  const year = String(new Date().getFullYear());
+  document.querySelectorAll('[data-current-year]').forEach((node) => {
+    node.textContent = year;
+  });
+}
+
+function initExternalLinks() {
+  document.querySelectorAll('a[target="_blank"]').forEach((link) => {
+    if (!link.rel.includes('noopener')) link.rel = 'noopener noreferrer';
+  });
+}
+
+function initFooterBrand() {
+  // Le pied de page contient le logo inversé ; on l'injecte s'il est absent.
+  const slot = document.querySelector('[data-footer-logo]');
+  if (!slot) return;
+  slot.innerHTML =
+    '<img src="assets/img/logo-dark.svg" alt="MonSecteur" width="190" height="38" loading="lazy">';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initMobileNav();
+  initCurrentYear();
+  initExternalLinks();
+  initFooterBrand();
+});

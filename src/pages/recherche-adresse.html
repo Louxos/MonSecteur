@@ -1,0 +1,81 @@
+---
+title: Recherche par adresse — MonSecteur
+description: Saisissez une adresse française et découvrez le collège de secteur, les écoles maternelles et élémentaires et les lycées correspondants, avec leurs sources officielles.
+nav: recherche-adresse
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <p class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>Recherche par adresse
+      </p>
+      <h1>Votre adresse de secteur</h1>
+      <p class="lead">
+        Saisissez une adresse française. Nous interrogeons la carte scolaire
+        officielle des collèges publics et l’Annuaire de l’Éducation nationale
+        pour vous indiquer les établissements correspondants.
+      </p>
+    </div>
+
+    <section class="search-panel" aria-labelledby="form-title">
+      <h2 class="search-panel__title" id="form-title">Rechercher une adresse</h2>
+      <p class="search-panel__hint">
+        Numéro et rue, code postal et commune, ou nom de la commune seule.
+      </p>
+      <form id="address-form" autocomplete="off">
+        <label class="visually-hidden" for="address-input">Adresse française</label>
+        <div class="search-field">
+          <input
+            class="input"
+            type="search"
+            id="address-input"
+            name="adresse"
+            placeholder="12 rue de la République, 69002 Lyon"
+            aria-describedby="address-hint"
+            required>
+          <button class="search-field__submit" type="submit" aria-label="Rechercher">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="field__hint" id="address-hint">
+          Suggestions issues de la Base Adresse Nationale (Géoplateforme de l’IGN).
+          Aucune adresse n’est enregistrée sur un serveur.
+        </p>
+      </form>
+      <p class="small muted" id="search-status" role="status"></p>
+    </section>
+
+    <section id="results" hidden aria-live="polite" style="margin-top:1.6rem">
+      <div id="address-summary" hidden style="margin-bottom:1.2rem"></div>
+
+      <div class="results-layout">
+        <div id="results-list"></div>
+
+        <aside class="results-layout__aside">
+          <div class="map">
+            <div class="map__canvas" id="map-canvas" role="application" aria-label="Carte des établissements"></div>
+            <div class="map__bar" id="map-bar"></div>
+          </div>
+          <div id="results-sources" style="margin-top:1rem"></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-adresse.js" type="module"></script>
+</body>
+</html>

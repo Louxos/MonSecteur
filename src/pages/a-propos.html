@@ -1,0 +1,242 @@
+---
+title: À propos — MonSecteur
+description: MonSecteur est un service numérique gratuit et indépendant créé par Louxos dans le cadre de LuxosCorporation. Sources officielles, méthodologie et limites connues.
+nav: a-propos
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <p class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>À propos
+      </p>
+      <h1>À propos de MonSecteur</h1>
+      <p class="lead">
+        Un service numérique français, gratuit, sans compte et sans publicité,
+        construit sur les données publiques de l’État.
+      </p>
+    </div>
+
+    <div class="prose">
+
+      <h2>Le problème</h2>
+      <p>
+        Dans certaines villes, plusieurs collèges ou lycées coexistent et
+        l’établissement de rattachement change selon la rue — parfois selon le
+        numéro de rue. Une personne qui achète un appartement, qui déménage ou
+        qui cherche simplement à savoir où son enfant sera scolarisé doit pouvoir
+        obtenir cette information vite, sans formulaire, sans déplacement et
+        sans payer.
+      </p>
+      <p>
+        MonSecteur a été créé pour répondre à ce besoin, et à un seul : donner
+        la bonne information, et dire clairement quand elle n’existe pas.
+      </p>
+
+      <h2 id="methodologie">Comment le service travaille</h2>
+      <ol class="steps">
+        <li>
+          <h3>Une adresse réelle</h3>
+          <p>
+            La saisie est complétée par la Base Adresse Nationale, distribuée
+            par la Géoplateforme de l’IGN : l’utilisateur choisit une adresse
+            réelle, avec son numéro et sa commune.
+          </p>
+        </li>
+        <li>
+          <h3>Le code INSEE de la commune</h3>
+          <p>
+            L’adresse est ramenée à sa commune (code INSEE à cinq caractères),
+            qui sert de clef dans les deux jeux de données du ministère.
+          </p>
+        </li>
+        <li>
+          <h3>La carte scolaire</h3>
+          <p>
+            Pour la commune, la carte scolaire des collèges publics liste les
+            tronçons de voies et le collège auquel chacun est rattaché. Le
+            numéro de voie saisi est comparé aux plages de numéros et à la
+            parité pair/impair indiquées par la source.
+          </p>
+        </li>
+        <li>
+          <h3>L’annuaire des établissements</h3>
+          <p>
+            Les écoles maternelles et élémentaires, les collèges et les lycées
+            de la commune sont lus dans l’Annuaire de l’Éducation nationale,
+            qui fournit l’adresse officielle, le statut public ou privé et le
+            rattachement administratif.
+          </p>
+        </li>
+      </ol>
+
+      <div class="callout callout--red">
+        <p>
+          <strong>Une règle absolue.</strong> Le rapprochement géographique ne
+          prouve rien : l’établissement le plus proche d’une adresse n’est pas
+          nécessairement son établissement de secteur. MonSecteur n’affiche un
+          établissement comme « de secteur » que si la donnée officielle le dit.
+        </p>
+      </div>
+
+      <h2>Les trois niveaux de fiabilité</h2>
+      <p>Chaque information affichée porte l’un de ces trois états :</p>
+      <ul>
+        <li>
+          <strong>Secteur confirmé par une source officielle.</strong> La donnée
+          du ministère rattache explicitement le tronçon de voie à cet
+          établissement.
+        </li>
+        <li>
+          <strong>Information officielle disponible mais à confirmer.</strong>
+          L’information existe et est officielle, mais elle ne permet pas de
+          conclure pour l’adresse saisie : c’est notamment le cas de l’école de
+          secteur du premier degré, arrêtée localement.
+        </li>
+        <li>
+          <strong>Secteur non déterminable avec les données disponibles.</strong>
+          La donnée n’existe pas, ou n’est pas assez précise. L’écran dit alors
+          explicitement ce qui manque et vers qui se tourner.
+        </li>
+      </ul>
+
+      <h2 id="sources">Les sources officielles utilisées</h2>
+      <p>
+        Trois sources publiques et gratuites, toutes réutilisables sous licence
+        ouverte. Aucune clé d’API n’est requise et aucun service payant n’est
+        mobilisé.
+      </p>
+
+      <ul class="source-list">
+        <li>
+          <h3>Géoplateforme — service de géocodage (Base Adresse Nationale)</h3>
+          <dl>
+            <dt>Organisme</dt><dd>IGN / Etalab — Géoplateforme nationale</dd>
+            <dt>Contenu</dt><dd>Adresses françaises (numéro, voie, code postal, commune, coordonnées)</dd>
+            <dt>Couverture</dt><dd>France métropolitaine et DROM-COM</dd>
+            <dt>Mise à jour</dt><dd>Continue (Base Adresse Nationale)</dd>
+            <dt>Licence</dt><dd>Licence Ouverte v2.0 / ODbL</dd>
+            <dt>Limites</dt>
+            <dd>
+              Limitation de débit (1 requête par seconde, 50 par minute) ; les
+              adresses récentes ou très rurales peuvent ne pas encore figurer
+              dans l’index.
+            </dd>
+          </dl>
+        </li>
+        <li>
+          <h3>Carte scolaire des collèges publics</h3>
+          <dl>
+            <dt>Organisme</dt>
+            <dd>
+              Ministère de l’Éducation nationale — Direction générale de
+              l’Enseignement scolaire, agrégation des cartes scolaires
+              départementales
+            </dd>
+            <dt>Contenu</dt>
+            <dd>Tronçons de voies et collège de rattachement, commune par commune</dd>
+            <dt>Couverture</dt>
+            <dd>95 départements sur 101 pour l’année scolaire en cours</dd>
+            <dt>Mise à jour</dt><dd>Annuelle, à la rentrée scolaire</dd>
+            <dt>Licence</dt><dd>Licence Ouverte v2.0 (Etalab)</dd>
+            <dt>Limites</dt>
+            <dd>
+              Les départements de la Charente-Maritime, des Côtes-d’Armor, de
+              la Corse-du-Sud, de la Guadeloupe, de la Martinique et de Mayotte
+              n’ont pas encore transmis leur carte scolaire à l’application
+              nationale d’affectation. La maille est le tronçon de voie : une
+              voie peut être répartie entre plusieurs collèges selon la
+              parité pair/impair.
+            </dd>
+          </dl>
+        </li>
+        <li>
+          <h3>Annuaire de l’Éducation nationale</h3>
+          <dl>
+            <dt>Organisme</dt><dd>Ministère de l’Éducation nationale et de la Jeunesse (DNE)</dd>
+            <dt>Contenu</dt>
+            <dd>Établissements du premier et second degré : dénomination, adresse, statut,contacts, rattachements</dd>
+            <dt>Couverture</dt><dd>France métropolitaine et DROM-COM</dd>
+            <dt>Mise à jour</dt><dd>Continue (publication mensuelle annoncée)</dd>
+            <dt>Licence</dt><dd>Licence Ouverte v2.0 (Etalab)</dd>
+            <dt>Limites</dt>
+            <dd>
+              Le référentiel décrit l’implantation et l’offre des
+              établissements ; il ne contient ni effectifs, ni carte scolaire du
+              premier degré.
+            </dd>
+          </dl>
+        </li>
+        <li>
+          <h3>Fond de carte OpenStreetMap</h3>
+          <dl>
+            <dt>Organisme</dt><dd>Contributeurs OpenStreetMap</dd>
+            <dt>Contenu</dt><dd>Fonds de carte raster utilisé pour la visualisation</dd>
+            <dt>Licence</dt><dd>ODbL — attribution affichée sur la carte</dd>
+          </dl>
+        </li>
+      </ul>
+
+      <h2 id="limites">Les limites connues</h2>
+      <ul>
+        <li>
+          <strong>Le premier degré n’est pas couvert adresse par adresse.</strong>
+          L’école maternelle ou élémentaire de secteur est arrêtée par la
+          commune ou le RPI avec la DSDEN. Cette donnée n’existe pas au niveau
+          national : MonSecteur affiche donc les établissements de la commune et
+          leur rattachement administratif, en indiquant clairement qu’il s’agit
+          d’une information à confirmer auprès de la mairie ou de l’école
+          primaire.
+        </li>
+        <li>
+          <strong>Les lycées ne sont pas sectorisés.</strong> L’affectation en
+          seconde dépend des vœux et de la carte des formations de l’académie.
+        </li>
+        <li>
+          <strong>Six départements n’ont pas de carte scolaire nationale</strong>
+          pour l’année en cours.
+        </li>
+        <li>
+          <strong>Les données sont celles de l’année scolaire en cours.</strong>
+          Une sectorisation peut changer à la rentrée suivante : la date de mise
+          à jour est affichée avec chaque résultat.
+        </li>
+        <li>
+          <strong>Le service ne remplace pas une décision d’affectation.</strong>
+          Seule l’administration en la charge, dans le cadre d’Affelnet.
+        </li>
+      </ul>
+
+      <h2>Le créateur</h2>
+      <p>
+        MonSecteur est un projet indépendant créé par <strong>Louxos</strong> dans
+        le cadre de <strong>LuxosCorporation</strong>, une organisation
+        indépendante qui conçoit et publie des services numériques utiles.
+      </p>
+      <p>
+        <a class="btn btn--secondary" href="https://louxos-corporation.netlify.app/" target="_blank" rel="noopener noreferrer">
+          Découvrir LuxosCorporation
+        </a>
+      </p>
+
+      <h2>Améliorer le service</h2>
+      <p>
+        Le code est public et le projet évolue. Les remarques, signalements
+        d’erreur et propositions d’amélioration sont les bienvenus via la
+        <a href="contact.html">page de contact</a> ou directement sur le
+        <a href="https://github.com/Louxos/MonSecteur" target="_blank" rel="noopener noreferrer">dépôt GitHub</a>.
+      </p>
+    </div>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/js/app.js" type="module"></script>
+</body>
+</html>

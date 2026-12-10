@@ -1,0 +1,23 @@
+{
+  "name": "monsecteur",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MonSecteur — votre adresse, vos établissements scolaires. Service statique de sectorisation scolaire, données officielles françaises.",
+  "license": "MIT",
+  "author": "Louxos <https://louxos-corporation.netlify.app/>",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-pages.mjs && node scripts/build-images.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "build:images": "node scripts/build-images.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "jsdom": "^31.1.0",
+    "sharp": "^0.34.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

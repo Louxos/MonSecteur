@@ -1,0 +1,507 @@
+/**
+ * MonSecteur — page « Recherche par adresse ».
+ *
+ * Principe éditorial : le collège de secteur provient de la carte scolaire
+ * officielle du ministère ; les écoles du premier degré et les lycées sont
+ * présentés comme des informations officielles de contexte, jamais comme un
+ * « secteur » déduit de la proximité.
+ */
+
+import { searchAddresses, schoolsInCommune, sectorRecordsForCommune } from './api.js';
+import { matchSector, describeRecord } from './sector.js';
+import { createAddressAutocomplete } from './autocomplete.js';
+import { createMap, popupContent } from './map.js';
+import { LEVELS, LEVEL_ORDER, SOURCES } from './config.js';
+import { el, escapeHtml, toast, setLoading, emptyState, errorState, icons } from './ui.js';
+import {
+  schoolCard,
+  confidenceBlock,
+  groupHeader,
+  noticeBox,
+  sourceNote,
+  distanceKm,
+} from './cards.js';
+import { pushHistorique } from './storage.js';
+
+/** Départements sans carte scolaire intégrée à l'Affelnet 6e (rentrée 2026). */
+const DEPARTEMENTS_NON_COUVERTS = {
+  '17': 'Charente-Maritime',
+  '22': 'Côtes-d’Armor',
+  '2A': 'Corse-du-Sud',
+  '971': 'Guadeloupe',
+  '972': 'Martinique',
+  '976': 'Mayotte',
+};
+
+const state = {
+  address: null,
+  schools: [],
+  sector: null,
+  map: null,
+};
+
+const dom = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+  dom.input = document.getElementById('address-input');
+  dom.form = document.getElementById('address-form');
+  dom.results = document.getElementById('results');
+  dom.summary = document.getElementById('address-summary');
+  dom.list = document.getElementById('results-list');
+  dom.sources = document.getElementById('results-sources');
+  dom.mapCanvas = document.getElementById('map-canvas');
+  dom.mapBar = document.getElementById('map-bar');
+  dom.status = document.getElementById('search-status');
+
+  if (!dom.input) return;
+
+  createAddressAutocomplete(dom.input, {
+    onSelect: (address) => runSearch(address),
+    onError: () => {
+      dom.status.textContent =
+        "Le service d'adresses est momentanément indisponible. Réessayez dans un instant.";
+    },
+  });
+
+  dom.form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const query = dom.input.value.trim();
+    if (query.length < 3) {
+      toast('Saisissez une adresse complète (au moins 3 caractères).', { type: 'error' });
+      dom.input.focus();
+      return;
+    }
+    searchAddresses(query, { limit: 8 })
+      .then((results) => {
+        if (!results.length) {
+          toast("Aucune adresse trouvée pour cette saisie.", { type: 'error' });
+          return;
+        }
+        if (results.length === 1) {
+          runSearch(results[0]);
+          return;
+        }
+        toast('Choisissez une adresse dans la liste pour continuer.', { type: 'info' });
+        dom.input.focus();
+      })
+      .catch(() => {
+        toast("Le service d'adresses est momentanément indisponible.", { type: 'error' });
+      });
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const initial = params.get('q');
+  if (initial) {
+    dom.input.value = initial;
+    bootstrap(initial);
+  } else {
+    dom.status.textContent = '';
+  }
+});
+
+/** Traitement de l'URL d'entrée : on tente de retrouver l'adresse exacte. */
+async function bootstrap(query) {
+  setLoading(dom.list, 'Recherche de l’adresse…', 0);
+  dom.results.hidden = false;
+  try {
+    const results = await searchAddresses(query, { limit: 8 });
+    if (!results.length) {
+      dom.list.replaceChildren(
+        emptyState({
+          title: 'Adresse introuvable',
+          message:
+            "Nous n’avons pas trouvé d’adresse française correspondant à cette saisie. Vérifiez l’orthographe ou saisissez un code postal.",
+        }),
+      );
+      return;
+    }
+    if (results.length === 1) {
+      runSearch(results[0]);
+      return;
+    }
+    dom.list.replaceChildren(
+      el('div', { class: 'notice notice--info' }, [
+        el('span', { html: icons.info, 'aria-hidden': 'true' }),
+        el('div', {}, [
+          el('strong', { text: 'Plusieurs adresses correspondent' }),
+          el('p', {
+            text:
+              'Sélectionnez l’adresse exacte dans la liste déroulante du champ de recherche pour obtenir les établissements de secteur.',
+          }),
+        ]),
+      ]),
+    );
+    dom.list.append(renderChoiceList(results));
+  } catch (error) {
+    dom.list.replaceChildren(
+      errorState({
+        title: 'Service indisponible',
+        message: error.message,
+        onRetry: () => bootstrap(query),
+      }),
+    );
+  }
+}
+
+/** Liste de choix lorsque plusieurs adresses correspondent. */
+function renderChoiceList(results) {
+  const list = el('ul', { class: 'stack', style: 'list-style:none;padding:0;margin-top:1rem' });
+  results.forEach((address) => {
+    const item = el('li', { class: 'list-item' }, [
+      el('div', { class: 'list-item__body' }, [
+        el('p', { class: 'list-item__title', text: address.label }),
+        el('p', { class: 'list-item__meta', text: address.context || '' }),
+      ]),
+      el('div', { class: 'list-item__actions' }, [
+        el('button', {
+          class: 'btn btn--secondary btn--sm',
+          type: 'button',
+          text: 'Choisir',
+          onclick: () => runSearch(address),
+        }),
+      ]),
+    ]);
+    list.append(item);
+  });
+  return list;
+}
+
+/* ------------------------------------------------------------------ */
+/* Recherche principale                                                */
+/* ------------------------------------------------------------------ */
+
+async function runSearch(address) {
+  state.address = address;
+  dom.results.hidden = false;
+  dom.summary.replaceChildren();
+  dom.summary.hidden = false;
+  setLoading(dom.list, 'Chargement des données officielles…', 4);
+  dom.status.textContent = '';
+  updateUrl(address);
+
+  const communeCode = address.citycode;
+  if (!communeCode) {
+    dom.list.replaceChildren(
+      emptyState({
+        title: 'Commune non identifiée',
+        message:
+          "Cette adresse n’a pas pu être rattachée à une commune française. Modifiez la saisie ou contactez l’administrateur du site.",
+      }),
+    );
+    return;
+  }
+
+  try {
+    const [schools, sectorRecords] = await Promise.all([
+      schoolsInCommune(communeCode),
+      sectorRecordsForCommune(communeCode),
+    ]);
+    state.schools = schools;
+    state.sector = matchSector(sectorRecords, address);
+    renderSummary(address);
+    renderResults(address, schools, state.sector);
+    renderMap(address, schools, state.sector);
+    renderSources(address, schools, sectorRecords);
+    pushHistorique({
+      id: `adresse-${communeCode}-${(address.postcode || '').slice(0, 5)}`,
+      type: 'adresse',
+      label: address.label,
+      subtitle: [address.postcode, address.city].filter(Boolean).join(' '),
+      url: buildUrl(address),
+      meta: { citycode: communeCode, lat: address.lat, lon: address.lon },
+    });
+  } catch (error) {
+    dom.list.replaceChildren(
+      errorState({
+        title: 'Données indisponibles',
+        message: `${error.message} Les services officiels du ministère de l’Éducation nationale sont peut-être momentanément saturés.`,
+        onRetry: () => runSearch(address),
+      }),
+    );
+  }
+}
+
+function buildUrl(address) {
+  const params = new URLSearchParams();
+  params.set('q', address.label);
+  params.set('citycode', address.citycode || '');
+  params.set('pc', address.postcode || '');
+  if (typeof address.lat === 'number') params.set('lat', String(address.lat));
+  if (typeof address.lon === 'number') params.set('lon', String(address.lon));
+  return `recherche-adresse.html?${params.toString()}`;
+}
+
+function updateUrl(address) {
+  window.history.replaceState({}, '', buildUrl(address));
+}
+
+/* ------------------------------ Rendu ------------------------------- */
+
+function renderSummary(address) {
+  const wrap = el('div', { class: 'address-summary' });
+  wrap.innerHTML = `
+    <div>
+      <div class="address-summary__label">Adresse recherchée</div>
+      <div class="address-summary__value">${escapeHtml(address.label)}</div>
+      <div class="address-summary__coords">${escapeHtml(
+        [address.postcode, address.city, address.context].filter(Boolean).join(' · '),
+      )}</div>
+    </div>`;
+  const right = el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;align-items:center' });
+  right.append(
+    el('button', {
+      class: 'btn btn--secondary btn--sm',
+      type: 'button',
+      html: `${icons.target}<span>Recentrer la carte</span>`,
+      onclick: () => {
+        if (state.map && typeof address.lat === 'number') {
+          state.map.setCenter(address.lat, address.lon, 16);
+        }
+      },
+    }),
+  );
+  wrap.append(right);
+  dom.summary.replaceChildren(wrap);
+}
+
+function renderResults(address, schools, sector) {
+  const container = el('div');
+  const schoolsByUai = new Map(schools.map((s) => [s.uai, s]));
+
+  /* --- Collège de secteur ---------------------------------------- */
+  const collegeBlock = el('section', { class: 'result-group' });
+  if (sector.status === 'confirmed' || sector.status === 'ambiguous') {
+    const colleges = sector.rnne
+      .map((rne) => schoolsByUai.get(rne))
+      .filter(Boolean);
+    const unknownColleges = sector.rnne.filter((rne) => !schoolsByUai.has(rne));
+
+    collegeBlock.append(
+      confidenceBlock(sector.status === 'confirmed' ? 'confirmed' : 'partial', {
+        title:
+          sector.status === 'confirmed'
+            ? 'Collège de secteur confirmé par une source officielle'
+            : 'Secteur partagé par plusieurs collèges',
+        message: sector.reason,
+      }),
+    );
+
+    const group = el('div');
+    group.append(groupHeader('Collège de secteur', colleges.length || unknownColleges.length));
+    colleges.forEach((college) => {
+      group.append(
+        schoolCard(college, {
+          role: 'sector',
+          badge: 'Secteur de rattachement',
+        }),
+      );
+    });
+    unknownColleges.forEach((rne) => {
+      group.append(
+        el('div', { class: 'list-item' }, [
+          el('div', { class: 'list-item__body' }, [
+            el('p', { class: 'list-item__title', text: `Collège (code RNE ${rne})` }),
+            el('p', {
+              class: 'list-item__meta',
+              text: "Cet établissement n'apparaît pas dans l'Annuaire de l'Éducation nationale.",
+            }),
+          ]),
+        ]),
+      );
+    });
+    collegeBlock.append(group);
+
+    if (sector.records.length) {
+      const details = el('details', { class: 'small', style: 'margin-top:.6rem' });
+      details.append(el('summary', { text: 'Détail du tronçon de voie rattaché' }));
+      const list = el('ul', { style: 'margin:.5rem 0 0;padding-left:1.1rem;color:var(--grey-600)' });
+      sector.records.slice(0, 12).forEach((record) => {
+        list.append(el('li', { text: describeRecord(record) }));
+      });
+      details.append(list);
+      collegeBlock.append(details);
+    }
+  } else {
+    collegeBlock.append(
+      confidenceBlock('unknown', {
+        title: 'Collège de secteur non déterminable',
+        message:
+          sector.reason ||
+          "La carte scolaire officielle ne permet pas d'identifier un collège de rattachement pour cette adresse.",
+      }),
+    );
+    const dep = normaliseDepartement(address.depcode);
+    if (DEPARTEMENTS_NON_COUVERTS[dep]) {
+      collegeBlock.append(
+        noticeBox(
+          `Le département ${DEPARTEMENTS_NON_COUVERTS[dep]} n'a pas encore transmis sa carte scolaire à l'application nationale d'affectation. Le collège de secteur ne peut donc pas être indiqué ici.`,
+          { variant: 'warn', title: 'Données absentes pour ce département' },
+        ),
+      );
+    }
+  }
+  container.append(collegeBlock);
+
+  /* --- Établissements du premier degré ---------------------------- */
+  const maternelle = schools.filter((s) => (s.levels || [s.level]).includes('maternelle'));
+  const elementaire = schools.filter((s) => (s.levels || [s.level]).includes('elementaire'));
+  const lycees = schools.filter((s) => (s.levels || [s.level]).includes('lycee'));
+
+  if (maternelle.length || elementaire.length) {
+    const block = el('section', { class: 'result-group' });
+    block.append(
+      confidenceBlock('partial', {
+        title: 'Information officielle disponible mais à confirmer',
+        message:
+          "Le secteur d'une école maternelle ou élémentaire est arrêté par la commune ou le regroupement pédagogique intercommunal (RPI), avec la DSDEN. Il n'existe pas de jeu de données national qui l'attribue adresse par adresse : les établissements ci-dessous sont ceux de la commune, tels que publiés dans l'Annuaire de l'Éducation nationale.",
+      }),
+    );
+    const group = el('div');
+    group.append(
+      groupHeader('Écoles du premier degré', maternelle.length + elementaire.length),
+    );
+    [...maternelle, ...elementaire].forEach((school) => {
+      group.append(
+        schoolCard(school, {
+          role: 'other',
+          badge: 'Établissement de la commune',
+          distanceKm: distanceKm(address, school),
+        }),
+      );
+    });
+    block.append(group);
+    container.append(block);
+  }
+
+  /* --- Lycées ------------------------------------------------------ */
+  if (lycees.length) {
+    const block = el('section', { class: 'result-group' });
+    block.append(
+      noticeBox(
+        "La sectorisation ne s'applique pas aux lycées : l'affectation en classe de seconde relève des vœux de l'élève et de la carte des formations de l'académie. Les lycées listés sont ceux de la commune.",
+        { variant: 'info', title: 'Lycées : pas de secteur au sens du collège' },
+      ),
+    );
+    const group = el('div');
+    group.append(groupHeader('Lycées de la commune', lycees.length));
+    lycees.forEach((school) => {
+      group.append(
+        schoolCard(school, {
+          role: 'other',
+          badge: 'Lycée de la commune',
+          distanceKm: distanceKm(address, school),
+        }),
+      );
+    });
+    block.append(group);
+    container.append(block);
+  }
+
+  if (!maternelle.length && !elementaire.length && !lycees.length) {
+    container.append(
+      noticeBox(
+        "Aucun établissement scolaire public ou privé n'est référencé dans l'Annuaire de l'Éducation nationale pour cette commune. L'adresse a peut-être été mal interprétée.",
+        { variant: 'warn' },
+      ),
+    );
+  }
+
+  dom.list.replaceChildren(container);
+}
+
+function normaliseDepartement(depcode) {
+  if (!depcode) return '';
+  const code = String(depcode).trim().toUpperCase();
+  if (/^\d$/.test(code)) return `0${code}`;
+  return code;
+}
+
+function renderSources(address, schools, sectorRecords) {
+  const entries = [
+    `${SOURCES.geopf.name} (${SOURCES.geopf.provider}) — autocomplétion et géocodage de l'adresse. Licence : ${SOURCES.geopf.licence}.`,
+    `${SOURCES.carteScolaire.name} — ${SOURCES.carteScolaire.provider}. ${sectorRecords.length} tronçon(s) de voie pour ${address.city}. Licence : ${SOURCES.carteScolaire.licence}.`,
+    `${SOURCES.annuaire.name} — ${SOURCES.annuaire.provider}. ${schools.length} établissement(s) référencé(s) pour ${address.city}. Licence : ${SOURCES.annuaire.licence}.`,
+  ];
+  const box = sourceNote(entries);
+  box.append(
+    el('p', {
+      class: 'tiny',
+      style: 'margin:.6rem 0 0',
+      text: `Données consultées le ${new Date().toLocaleDateString('fr-FR')}. La carte scolaire est actualisée à chaque rentrée scolaire ; l'Annuaire de l'Éducation nationale est mis à jour en continu.`,
+    }),
+  );
+  dom.sources.replaceChildren(box);
+}
+
+/* ------------------------------ Carte ------------------------------- */
+
+function renderMap(address, schools, sector) {
+  if (!dom.mapCanvas) return;
+  const center =
+    typeof address.lat === 'number' ? [address.lat, address.lon] : [46.6, 2.4];
+  if (!state.map) {
+    state.map = createMap(dom.mapCanvas, { center, zoom: 14 });
+    if (dom.mapBar) {
+      dom.mapBar.replaceChildren(
+        el('div', { class: 'map__legend' }, [
+          el('span', {}, [
+            el('span', { class: 'map__dot map__dot--address' }),
+            document.createTextNode('Adresse recherchée'),
+          ]),
+          el('span', {}, [
+            el('span', { class: 'map__dot map__dot--sector' }),
+            document.createTextNode('Collège de secteur'),
+          ]),
+          el('span', {}, [
+            el('span', { class: 'map__dot map__dot--other' }),
+            document.createTextNode('Autres établissements'),
+          ]),
+        ]),
+        el('span', { text: `© OpenStreetMap` }),
+      );
+    }
+  }
+  if (!state.map) return;
+  state.map.reset();
+
+  if (typeof address.lat === 'number') {
+    state.map.addMarker({
+      lat: address.lat,
+      lon: address.lon,
+      kind: 'address',
+      label: '',
+      title: address.label,
+      html: popupContent({
+        title: 'Adresse recherchée',
+        meta: [address.postcode, address.city].filter(Boolean).join(' '),
+      }),
+    });
+  }
+
+  const sectorRnne = new Set(sector?.rnne || []);
+  schools
+    .filter((s) => typeof s.lat === 'number')
+    .forEach((school) => {
+      const isSector = sectorRnne.has(school.uai);
+      state.map.addMarker({
+        lat: school.lat,
+        lon: school.lon,
+        kind: isSector ? 'sector' : 'other',
+        label: isSector ? 'C' : '',
+        title: school.nom,
+        html: popupContent({
+          title: school.nom,
+          meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
+          tag: isSector
+            ? '<span class="tag tag--confirm">Collège de secteur</span>'
+            : `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`,
+        }),
+      });
+    });
+
+  const points = [
+    { lat: address.lat, lon: address.lon },
+    ...schools.filter((s) => typeof s.lat === 'number').map((s) => ({ lat: s.lat, lon: s.lon })),
+  ];
+  state.map.fitTo(points, { padding: 48 });
+}

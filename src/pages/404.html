@@ -1,0 +1,55 @@
+---
+title: Page introuvable — MonSecteur
+description: La page demandée n'existe pas sur MonSecteur. Revenez à l'accueil ou lancez une recherche par adresse.
+nav: noindex
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <div class="page-header">
+      <h1>Cette page n’existe pas</h1>
+      <p class="lead">
+        L’adresse demandée ne correspond à aucune page de MonSecteur. Elle a
+        peut-être été déplacée ou mal saisie.
+      </p>
+    </div>
+
+    <div class="grid grid--2">
+      <div class="card">
+        <h2 class="card__title">Rechercher une adresse</h2>
+        <p class="card__body">
+          Le point d’entrée du service : saisissez une adresse française pour
+          connaître le collège de secteur et les établissements de la commune.
+        </p>
+        <p>
+          <a class="btn btn--primary" href="recherche-adresse.html">Rechercher par adresse</a>
+        </p>
+      </div>
+      <div class="card">
+        <h2 class="card__title">Rechercher un établissement</h2>
+        <p class="card__body">
+          Vous connaissez le nom de l’école, du collège ou du lycée ? Accédez à
+          sa fiche complète.
+        </p>
+        <p>
+          <a class="btn btn--secondary" href="recherche-etablissement.html">Rechercher un établissement</a>
+        </p>
+      </div>
+    </div>
+
+    <p style="margin-top:1.5rem">
+      <a class="btn btn--ghost" href="index.html">Retour à l’accueil</a>
+    </p>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/js/app.js" type="module"></script>
+</body>
+</html>
