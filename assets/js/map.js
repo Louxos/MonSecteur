@@ -63,6 +63,39 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
   setTimeout(resize, 60);
   setTimeout(resize, 350);
 
+  /* Molette : le défilement de la page reste prioritaire (la carte ne le
+   * capture pas). Zoom avec Ctrl ou ⌘ + molette — convention des cartes
+   * intégrées (Google Maps) — sans oublier double-clic, Maj+glisser, +/−. */
+  if (!scrollWheelZoom) {
+    let accumulation = 0;
+    container.addEventListener(
+      'wheel',
+      (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        accumulation += event.deltaY;
+        if (Math.abs(accumulation) < 40) return;
+        const step = accumulation < 0 ? 1 : -1;
+        accumulation = 0;
+        const rect = container.getBoundingClientRect();
+        const cible = Math.max(2, Math.min(19, map.getZoom() + step));
+        map.setZoomAround(
+          map.containerPointToLatLng([
+            event.clientX - rect.left,
+            event.clientY - rect.top,
+          ]),
+          cible,
+        );
+      },
+      { passive: false },
+    );
+
+    const hint = document.createElement('div');
+    hint.className = 'map__zoomhint';
+    hint.textContent = 'Ctrl + molette pour zoomer';
+    container.append(hint);
+  }
+
   const layers = window.L.layerGroup().addTo(map);
   const markers = [];
 

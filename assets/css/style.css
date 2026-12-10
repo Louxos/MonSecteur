@@ -767,6 +767,25 @@ code {
  * exacte : la règle globale « img, svg { max-width: 100% } » les casse. */
 .leaflet-container img,
 .leaflet-container svg { max-width: none !important; max-height: none !important; }
+.map__zoomhint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid var(--grey-200);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  color: var(--grey-600);
+  font-size: 0.78rem;
+  padding: 0.25rem 0.7rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.leaflet-container:hover .map__zoomhint { opacity: 1; }
+@media (hover: none) { .map__zoomhint { display: none; } }
 .leaflet-popup-content-wrapper {
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);

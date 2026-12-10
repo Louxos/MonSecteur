@@ -20,6 +20,12 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.4.0] — 2026-12-10
+
+### Ajouté
+
+- **Zoom Ctrl + molette** sur les cartes : la molette seule fait toujours défiler la page (elle n'est pas capturée) ; avec **Ctrl** (ou **⌘** sur Mac) maintenue, la molette zoome vers le pointeur — convention des cartes intégrées (Google Maps). Une bulle discrète « Ctrl + molette pour zoomer » apparaît au survol de la carte (masquée sur écran tactile, où le pincement reste actif).
+
 ## [0.3.0] — 2026-12-10
 
 ### Ajouté
@@ -103,7 +109,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.3.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Louxos/MonSecteur/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Louxos/MonSecteur/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Louxos/MonSecteur/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Louxos/MonSecteur/compare/v0.1.1...v0.1.2
