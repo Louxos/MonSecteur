@@ -172,6 +172,17 @@ test('les popups de carte proposent un lien vers la fiche', async () => {
   assert.ok(page.includes('etablissement.html?uai='), 'les marqueurs doivent lier la fiche');
 });
 
+test('la révélation au défilement est câblée et accessible', async () => {
+  const module = await readFile(join(ROOT, 'assets/js/scroll-reveal.js'), 'utf8');
+  assert.ok(module.includes('IntersectionObserver'), 'IntersectionObserver requis');
+  assert.ok(module.includes('prefers-reduced-motion'), 'garde prefers-reduced-motion requise');
+  const app = await readFile(join(ROOT, 'assets/js/app.js'), 'utf8');
+  assert.ok(app.includes('initScrollReveal'), 'app.js doit démarrer la révélation');
+  const css = await readFile(join(ROOT, 'assets/css/style.css'), 'utf8');
+  assert.ok(css.includes('.reveal-ready .reveal'), 'états CSS de révélation requis');
+  assert.ok(css.includes('.reveal-ready .reveal.is-visible'), 'état visible requis');
+});
+
 test('aucune API payante ou à clé n\'est référencée dans le site', async () => {
   for (const page of PAGES) {
     const html = await readFile(join(ROOT, page), 'utf8');

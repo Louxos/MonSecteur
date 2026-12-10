@@ -20,6 +20,13 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.6.0] — 2026-12-10
+
+### Ajouté
+
+- **Révélation au défilement généralisée** : tous les blocs de contenu — sections de résultats, cartes d'établissement, encadrés de fiabilité, notices, données locales, éléments de liste, fiche complète — apparaissent en glissé doux lorsqu'ils entrent dans l'écran, avec un léger décalage en cascade. Les contenus ajoutés dynamiquement (résultats de recherche, « Voir les N autres ») sont eux aussi animés.
+- Accessibilité et robustesse : effet désactivé sous `prefers-reduced-motion` ou sans IntersectionObserver ; sans JavaScript, rien n'est masqué (le masquage ne s'applique qu'une fois la révélation démarrée).
+
 ## [0.5.0] — 2026-12-10
 
 ### Ajouté
@@ -117,7 +124,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.5.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Louxos/MonSecteur/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Louxos/MonSecteur/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Louxos/MonSecteur/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Louxos/MonSecteur/compare/v0.2.0...v0.3.0

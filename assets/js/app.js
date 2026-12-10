@@ -4,6 +4,7 @@
 
 import { icons } from './ui.js';
 import { SITE } from './config.js';
+import { initScrollReveal } from './scroll-reveal.js';
 
 function initMobileNav() {
   const toggle = document.querySelector('.nav--mobile-toggle');
@@ -24,6 +25,14 @@ function initCurrentYear() {
   document.querySelectorAll('[data-current-year]').forEach((node) => {
     node.textContent = year;
   });
+}
+
+function initScrollAnimations() {
+  try {
+    initScrollReveal();
+  } catch {
+    /* sans révélation, la page reste simplement statique */
+  }
 }
 
 function initAppVersion() {
@@ -50,6 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initCurrentYear();
   initAppVersion();
+  initScrollAnimations();
   initExternalLinks();
   initFooterBrand();
 });
