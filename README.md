@@ -153,7 +153,7 @@ Prérequis : Node.js ≥ 20, Python 3 (uniquement pour régénérer le logo).
 ```bash
 npm install            # dépendances de développement (sharp, jsdom)
 npm run build          # pages + images (les pages générées sont committées)
-npm test               # 49 tests (moteur de secteur, API, stockage, DOM, site)
+npm test               # 54 tests (moteur de secteur, API, stockage, DOM, site)
 npm run serve          # serveur local sur http://localhost:8080
 ```
 

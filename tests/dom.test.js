@@ -220,6 +220,67 @@ test('el() construit des éléments DOM correctement', () => {
   assert.equal(parent.children.length, 2);
 });
 
+test('le menu déroulant d\'établissements suggère, navigue au clavier et filtre par niveau', async () => {
+  const { attachSchoolSuggestions } = await import('../assets/js/school-suggest.js');
+
+  /** Réponse ODS réaliste : trois lycées Victor Hugo (Château-Gontier, Hennebont, Marseille). */
+  const ods = {
+    total_count: 3,
+    results: [
+      { identifiant_de_l_etablissement: '0530004S', nom_etablissement: 'Lycée Victor Hugo', type_etablissement: 'Lycée', statut_public_prive: 'Public', adresse_1: '4 rue du Gal Lemonnier', code_postal: '53200', code_commune: '53062', nom_commune: 'Château-Gontier-sur-Mayenne', code_departement: '053', libelle_departement: 'Mayenne', code_academie: '17', libelle_academie: 'Nantes', code_region: '52', libelle_region: 'Pays de la Loire', position: { lon: -0.698, lat: 47.828 }, latitude: 47.828, longitude: -0.698, web: '', mail: '', telephone: '', code_nature: 300, libelle_nature: 'LYCEE ENSEIGNT GENERAL ET TECHNOLOGIQUE', ecole_maternelle: null, ecole_elementaire: null, code_circonscription: null, nom_circonscription: null, etablissement_mere: null, type_rattachement_etablissement_mere: null, rpi_concentre: 0, rpi_disperse: null, appartenance_education_prioritaire: null, date_ouverture: '1965-05-01', date_maj_ligne: '2026-12-10', etat: 'OUVERT', ministere_tutelle: 'MINISTERE DE L\'EDUCATION NATIONALE', fiche_onisep: '' },
+      { identifiant_de_l_etablissement: '0561607T', nom_etablissement: 'Lycée Victor Hugo', type_etablissement: 'Lycée', statut_public_prive: 'Public', adresse_1: '26 avenue François Mitterrand', code_postal: '56704', code_commune: '56083', nom_commune: 'Hennebont', code_departement: '056', libelle_departement: 'Morbihan', code_academie: '14', libelle_academie: 'Rennes', code_region: '53', libelle_region: 'Bretagne', position: { lon: -3.262, lat: 47.808 }, latitude: 47.808, longitude: -3.262, web: '', mail: '', telephone: '', code_nature: 300, libelle_nature: 'LYCEE ENSEIGNT GENERAL ET TECHNOLOGIQUE', ecole_maternelle: null, ecole_elementaire: null, code_circonscription: null, nom_circonscription: null, etablissement_mere: null, type_rattachement_etablissement_mere: null, rpi_concentre: 0, rpi_disperse: null, appartenance_education_prioritaire: null, date_ouverture: '1986-09-01', date_maj_ligne: '2026-12-10', etat: 'OUVERT', ministere_tutelle: '', fiche_onisep: '' },
+    ],
+  };
+
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return { ok: true, status: 200, json: async () => ods };
+  };
+
+  const input = document.createElement('input');
+  input.id = 'test-school-name';
+  const wrapper = document.createElement('div');
+  wrapper.className = 'search-field';
+  wrapper.append(input);
+  document.body.append(wrapper);
+
+  const selected = [];
+  attachSchoolSuggestions(input, {
+    getFilter: () => 'type_etablissement = "Lycée"',
+    onSelect: (school) => selected.push(school),
+  });
+
+  typeIn(input, 'victor hugo');
+  await new Promise((resolve) => setTimeout(resolve, 450));
+
+  assert.equal(calls.length, 1, 'une requête (debounce)');
+  assert.match(calls[0], /search%28nom_etablissement/);
+  assert.match(calls[0], /type_etablissement/);
+  assert.match(calls[0], /Lyc%C3%A9e/, 'le filtre lycée est encodé dans la requête');
+
+  const list = wrapper.querySelector('.suggestions');
+  assert.equal(list.querySelectorAll('[role="option"]').length, 2, 'deux suggestions');
+  assert.match(list.textContent, /Lycée Victor Hugo/);
+  assert.match(list.textContent, /Hennebont/);
+
+  // Clavier : flèche bas → première suggestion active, Entrée → sélection
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  assert.ok(list.children[0].classList.contains('is-active'));
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].uai, '0530004S');
+  assert.equal(selected[0].level, 'lycee');
+
+  // Escape referme la liste
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.ok(!list.classList.contains('is-open'));
+
+  globalThis.fetch = originalFetch;
+  document.body.removeChild(wrapper);
+});
+
 test('toast notifie sans bloquer', async () => {
   document.body.innerHTML = '';
   toast('Test notification', { type: 'success' });

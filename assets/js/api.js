@@ -140,19 +140,51 @@ function odsString(value) {
   return String(value).replace(/["\\]/g, ' ').trim();
 }
 
+/* Pagination : l'API OpenDataSoft v2.1 plafonne `limit` à 100 résultats par
+ * requête et renvoie 400 au-delà (c'est la cause des erreurs 400 observées).
+ * On récupère donc les grands ensembles page par page via `offset`. */
+const ODS_PAGE_SIZE = 100;
+const ODS_MAX_RECORDS = 10000;
+
+/** URL d'une page de résultats (exporté pour les tests). */
+export function odsPageUrl(dataset, params, offset = 0, pageSize = ODS_PAGE_SIZE) {
+  return odsUrl(dataset, { ...params, limit: pageSize, offset });
+}
+
+/**
+ * Récupère tous les résultats d'une requête ODS en paginant.
+ * S'arrête quand `total_count` est atteint, au plafond `cap`, ou sur erreur.
+ */
+async function fetchOdsAll(dataset, params, { signal, cap = ODS_MAX_RECORDS } = {}) {
+  const rows = [];
+  let offset = 0;
+  let total = Infinity;
+  while (offset < Math.min(total, cap)) {
+    const data = await fetchJSON(odsPageUrl(dataset, params, offset), { signal });
+    const page = data?.results || [];
+    rows.push(...page);
+    total = Number.isFinite(data?.total_count) ? data.total_count : rows.length;
+    if (page.length === 0) break; // sécurité anti-boucle
+    offset += page.length;
+  }
+  return rows;
+}
+
 /**
  * Établissements d'une commune (Annuaire de l'Éducation nationale).
  */
 export async function schoolsInCommune(communeCode, { signal } = {}) {
   if (!communeCode) return [];
-  const url = odsUrl(SOURCES.annuaire.dataset, {
-    where: `code_commune="${odsString(communeCode)}"`,
-    select: ANNUAIRE_FIELDS,
-    limit: 100,
-    order_by: 'type_etablissement',
-  });
-  const data = await fetchJSON(url, { signal });
-  return (data?.results || []).map(normaliseSchool);
+  const rows = await fetchOdsAll(
+    SOURCES.annuaire.dataset,
+    {
+      where: `code_commune="${odsString(communeCode)}"`,
+      select: ANNUAIRE_FIELDS,
+      order_by: 'identifiant_de_l_etablissement',
+    },
+    { signal, cap: ODS_MAX_RECORDS },
+  );
+  return rows.map(normaliseSchool);
 }
 
 /**
@@ -176,6 +208,17 @@ export async function searchSchools(query, { filter = '', limit = 30, signal } =
   return (data?.results || []).map(normaliseSchool);
 }
 
+/** Condition ODSQL correspondant à un niveau choisi (ou '' si aucun). */
+export function schoolTypeFilter(type) {
+  const conditions = {
+    maternelle: 'ecole_maternelle = 1',
+    elementaire: 'ecole_elementaire = 1',
+    college: 'type_etablissement = "Collège"',
+    lycee: 'type_etablissement = "Lycée"',
+  };
+  return conditions[type] || '';
+}
+
 /**
  * Fiche d'un établissement à partir de son numéro UAI (= identifiant RNE
  * dans la carte scolaire des collèges publics).
@@ -197,13 +240,15 @@ export async function schoolByUai(uai, { signal } = {}) {
  */
 export async function sectorRecordsForCommune(communeCode, { signal } = {}) {
   if (!communeCode) return [];
-  const url = odsUrl(SOURCES.carteScolaire.dataset, {
-    where: `code_insee="${odsString(communeCode)}"`,
-    select: SECTEUR_FIELDS,
-    limit: 1000,
-  });
-  const data = await fetchJSON(url, { signal });
-  return data?.results || [];
+  return fetchOdsAll(
+    SOURCES.carteScolaire.dataset,
+    {
+      where: `code_insee="${odsString(communeCode)}"`,
+      select: SECTEUR_FIELDS,
+      order_by: 'type_et_libelle,n_de_voie_debut,n_de_voie_fin,parite,code_rne',
+    },
+    { signal, cap: ODS_MAX_RECORDS },
+  );
 }
 
 /**
@@ -211,13 +256,15 @@ export async function sectorRecordsForCommune(communeCode, { signal } = {}) {
  */
 export async function sectorRecordsForCollege(rne, { signal } = {}) {
   if (!rne) return [];
-  const url = odsUrl(SOURCES.carteScolaire.dataset, {
-    where: `code_rne="${odsString(rne)}"`,
-    select: SECTEUR_FIELDS,
-    limit: 1000,
-  });
-  const data = await fetchJSON(url, { signal });
-  return data?.results || [];
+  return fetchOdsAll(
+    SOURCES.carteScolaire.dataset,
+    {
+      where: `code_rne="${odsString(rne)}"`,
+      select: SECTEUR_FIELDS,
+      order_by: 'type_et_libelle,n_de_voie_debut,n_de_voie_fin,parite',
+    },
+    { signal, cap: ODS_MAX_RECORDS },
+  );
 }
 
 /* ------------------------------------------------------------------ */

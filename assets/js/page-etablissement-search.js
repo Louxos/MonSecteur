@@ -1,20 +1,20 @@
 /**
  * MonSecteur — page « Recherche par établissement ».
+ *
+ * La saisie du nom déclenche un menu déroulant de suggestions (Annuaire de
+ * l'Éducation nationale) ; la validation lance la recherche complète.
  */
 
-import { searchSchools } from './api.js';
+import { searchSchools, schoolTypeFilter } from './api.js';
+import { attachSchoolSuggestions } from './school-suggest.js';
 import { createMap, popupContent } from './map.js';
 import { LEVELS, SOURCES } from './config.js';
 import { el, escapeHtml, toast, setLoading, emptyState, errorState, icons } from './ui.js';
 import { schoolCard, sourceNote } from './cards.js';
+import { pushHistorique } from './storage.js';
 
-/** Filtres ODS correspondant aux quatre niveaux proposés. */
-const TYPE_FILTERS = {
-  maternelle: 'ecole_maternelle = 1',
-  elementaire: 'ecole_elementaire = 1',
-  college: 'type_etablissement = "Collège"',
-  lycee: 'type_etablissement = "Lycée"',
-};
+const DEBOUNCE_MS = 300;
+const MIN_CHARS = 2;
 
 let map = null;
 
@@ -35,13 +35,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const run = () => {
     const query = nameInput.value.trim();
     const type = typeSelect.value;
-    if (query.length < 2) {
+    if (query.length < MIN_CHARS) {
       toast('Saisissez au moins deux caractères du nom de l’établissement.', { type: 'error' });
       nameInput.focus();
       return;
     }
     setLoading(results, 'Recherche dans l’Annuaire de l’Éducation nationale…', 4);
-    searchSchools(query, { filter: type ? typeFilterValue(type) : '', limit: 50 })
+    searchSchools(query, { filter: schoolTypeFilter(type), limit: 50 })
       .then((schools) => {
         const filtered = type ? schools.filter((s) => matchesLevel(s, type)) : schools;
         renderResults(filtered, query, type);
@@ -78,16 +78,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   typeSelect.addEventListener('change', () => {
-    if (nameInput.value.trim().length >= 2) run();
+    if (nameInput.value.trim().length >= MIN_CHARS) run();
   });
 
-  if (nameInput.value.trim().length >= 2) run();
-});
+  attachSchoolSuggestions(nameInput, {
+    getFilter: () => schoolTypeFilter(typeSelect.value),
+    onSelect: (school) => {
+      window.location.href = `etablissement.html?uai=${encodeURIComponent(school.uai)}`;
+    },
+  });
 
-/** Traduit le niveau choisi en filtre applicable aux données de l'annuaire. */
-function typeFilterValue(type) {
-  return TYPE_FILTERS[type] ? type : '';
-}
+  if (nameInput.value.trim().length >= MIN_CHARS) run();
+});
 
 /** Vérifie qu'un établissement correspond au niveau demandé. */
 function matchesLevel(school, type) {
@@ -148,6 +150,7 @@ function renderMap(schools, mapBar) {
 
   if (!map) {
     map = createMap(canvas, { center: [46.6, 2.4], zoom: 6 });
+    if (!map) return;
   }
   map.reset();
 

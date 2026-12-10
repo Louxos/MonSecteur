@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { detectLevel, detectLevels, ApiError, odsUrl } from '../assets/js/api.js';
+import { detectLevel, detectLevels, ApiError, odsUrl, schoolTypeFilter, odsPageUrl } from '../assets/js/api.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -58,6 +58,21 @@ test('l\'URL de la carte scolaire cible le code INSEE de la commune', () => {
   assert.equal(url.searchParams.get('where'), 'code_insee="35238"');
   assert.match(url.searchParams.get('select'), /code_rne/);
   assert.match(url.searchParams.get('select'), /type_et_libelle/);
+});
+
+test('schoolTypeFilter produit les conditions ODSQL des quatre niveaux', () => {
+  assert.equal(schoolTypeFilter('maternelle'), 'ecole_maternelle = 1');
+  assert.equal(schoolTypeFilter('elementaire'), 'ecole_elementaire = 1');
+  assert.equal(schoolTypeFilter('college'), 'type_etablissement = "Collège"');
+  assert.equal(schoolTypeFilter('lycee'), 'type_etablissement = "Lycée"');
+  assert.equal(schoolTypeFilter(''), '');
+  assert.equal(schoolTypeFilter('inexistant'), '');
+});
+
+test('odsPageUrl respecte le plafond de 100 résultats et pagine par offset', () => {
+  const url = new URL(odsPageUrl('fr-en-carte-scolaire-colleges-publics', { where: 'code_insee="35238"' }, 2300));
+  assert.equal(url.searchParams.get('limit'), '100');
+  assert.equal(url.searchParams.get('offset'), '2300');
 });
 
 test('ApiError porte un type d\'erreur', () => {
