@@ -1,0 +1,63 @@
+# Historique des versions
+
+Les changements notables sont consignés du plus récent au plus ancien. Les versions suivent SemVer et les tags `vX.Y.Z`. Les détails sont organisés ici :
+
+- [Politique de versionnement](VERSIONING.md)
+- [Procédure de publication](RELEASES.md)
+- [Mises à jour et limites](UPDATES.md)
+
+## [Non publié]
+
+### Ajouté
+- [À compléter]
+
+### Modifié
+- [À compléter]
+
+### Corrigé
+- [À compléter]
+
+### Sécurité
+- [À compléter]
+
+## [0.1.0] — 2026-12-10
+
+Première version de développement fonctionnelle de MonSecteur. Le service est déployé sur GitHub Pages et couvre l'ensemble des parcours annoncés, avec ses limites de données assumées et affichées.
+
+### Ajouté
+
+- **Recherche par adresse** : autocomplétion de la Base Adresse Nationale (Géoplateforme `data.geopf.fr`), combobox accessible au clavier avec rôles ARIA, choix parmi plusieurs adresses homonymes, liens profonds avec paramètres.
+- **Détermination du collège de secteur** à partir de la carte scolaire officielle des collèges publics : correspondance de voie normalisée, plages de numéros, parité pair/impair, indices de répétition (bis, ter) ; résultats distingués `confirmed` / `ambiguous` (multi-collèges) / `range` / `commune` / `not_found` — aucune inférence par proximité, jamais.
+- **Écoles du premier degré** présentées comme données communales à confirmer localement (bloc « information officielle disponible mais à confirmer ») ; **lycées** informatifs avec rappel que la sectorisation ne s'applique pas.
+- **Recherche par établissement** : recherche par nom dans l'Annuaire de l'Éducation nationale, menu déroulant de suggestions (nom, niveau, commune), filtre par niveau (maternelle, élémentaire, collège, lycée), fiche complète par UAI (adresse, statut, circonscription, contacts, site officiel, date de mise à jour).
+- **Fiche collège** avec liste de ses voies de secteur officielles et tracé indicatif géocodé sur la carte.
+- **Carte interactive** Leaflet 1.9.4 auto-hébergée : adresse, collège de secteur, autres établissements, popups, recentrage, attribution OpenStreetMap.
+- **Favoris et historique** strictement locaux (localStorage `monsecteur.*`), page dédiée avec onglets, suppressions unitaire et globale — aucun compte, aucun serveur.
+- **Pages du site** : accueil, recherche par adresse, recherche par établissement, fiche, favoris, à propos, remerciements, mentions légales, politique de confidentialité, contact, 404 — en français, responsive mobile-first, design system bleu marine / ivoire / rouge français.
+- **Logo original** généré par script (fontTools + HarfBuzz, Source Serif 4) : symbole « M » à point rouge, lockups clair, sombre, vertical et **tricolores** (barre bleu-blanc-rouge), favicon, icônes PWA, image Open Graph — inspectés visuellement et corrigés (rognage du lockup vertical).
+- **Identité française** : lockups tricolores en en-tête et pied de page, drapeau discret dans la puce « France », signature « Conçu et développé en France ».
+- **SEO** : titres et descriptions uniques, canonical, Open Graph, sitemap.xml, robots.txt, site.webmanifest, `.nojekyll`.
+- **Tests** : 54 tests automatisés (node:test + jsdom) couvrant le moteur de sectorisation avec tronçons réels de la carte scolaire (Rennes), les clients API, le stockage local, les combobox et le site généré.
+- **Documentation** : adaptation du modèle de documentation LouxosCorporation (`docs/` complet : architecture, branches, standards, commits, tests, sécurité, licence, versionnement, publication, mises à jour, contribution, code de conduite, modèle de PR).
+- **Numéro de version** affiché dans le pied de page du site et synchronisé entre `package.json`, `config.js` et le changelog.
+
+### Corrigé
+
+- Paramètre `index=StreetAddress` rejeté par la Géoplateforme — retiré de l'autocomplétion d'adresses.
+- Détection du niveau scolaire effectuée sur les champs normalisés (et non les champs bruts) ; comparaison insensible aux accents et à la casse ; écoles primaires à double niveau présentées dans les deux groupes.
+- **Erreurs HTTP 400** de l'API OpenDataSoft : le filtre de niveau envoyait la clé brute (`lycee`) au lieu de la condition ODSQL (`type_etablissement = "Lycée"`) ; et `limit=1000` dépassait le plafond de l'API (100) — pagination par lots de 100 via `offset` avec ordre déterministe pour la carte scolaire et l'annuaire des communes.
+- Coquilles de texte sur les pages légales ; orthographe **LouxosCorporation** harmonisée ; page « remediements » renommée « remerciements ».
+
+### Sécurité
+
+- Aucun cookie ni traceur (donc aucun bandeau de consentement nécessaire) ; favoris et historique strictement locaux.
+- Aucune clé d'API ni secret ; requêtes directes navigateur → API publiques avec `referrerPolicy: no-referrer`.
+- Données externes insérées après échappement (`escapeHtml`/`textContent`) ; fontes et Leaflet auto-hébergés (aucun CDN tiers).
+
+### Limites connues (assumées et affichées dans le service)
+
+- Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
+- Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
+
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Louxos/MonSecteur/releases/tag/v0.1.0

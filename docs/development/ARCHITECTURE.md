@@ -1,0 +1,58 @@
+# Architecture
+
+## Objectif et périmètre
+
+MonSecteur est un **service numérique français, gratuit et sans compte**, qui aide à connaître les établissements scolaires de rattachement d'une adresse : collège de secteur d'après la carte scolaire officielle, écoles de la commune (premier degré), lycées (informatifs).
+
+**Dans le périmètre :** recherche par adresse et par établissement, détermination du collège de secteur à partir des données officielles, carte interactive, favoris et historique locaux, pages légales et de présentation.
+
+**Hors périmètre (volontairement) :** gestion des affectations réelles et dérogations (Affelnet, DSDEN), inscription d'élèves, comptes utilisateurs, synchronisation distante, toute sectorisation déduite de la proximité.
+
+## Vue d'ensemble
+
+Le site est **100 % statique**, servi par GitHub Pages, sans backend ni base de données :
+
+```
+Navigateur
+├── pages .html générées à la racine (build-pages.mjs, sources dans src/)
+├── assets/js/ — ES modules sans framework
+│   ├── api.js          ← clients HTTP : Géoplateforme (BAN) + OpenDataSoft (MEN)
+│   ├── sector.js       ← moteur de correspondance adresse ↔ tronçons de secteur
+│   ├── autocomplete.js ← combobox d'adresses accessible
+│   ├── school-suggest.js ← combobox d'établissements accessible
+│   ├── page-*.js       ← orchestration propre à chaque page
+│   ├── cards.js / ui.js / map.js / storage.js / config.js / app.js
+├── assets/vendor/leaflet/ ← Leaflet 1.9.4 hébergé localement
+├── assets/vendor/fonts/   ← Source Serif 4 et Inter (WOFF2, OFL)
+└── assets/img/            ← logo SVG original et déclinaisons (generate-logo.py)
+```
+
+Les dépendances d'exécution du site sont **nulles** : Leaflet et les fontes sont auto-hébergés, les API publiques ne demandent aucune clé. `sharp` et `jsdom` ne servent qu'au build et aux tests (`package.json`, `devDependencies`).
+
+## Flux principaux
+
+1. **Autocomplétion d'adresse** — le navigateur interroge directement la Géoplateforme (`data.geopf.fr/geocodage/search/`, Base Adresse Nationale). Aucun intermédiaire.
+2. **Recherche par adresse** — l'adresse choisie fournit `citycode` (INSEE) ; le navigateur interroge en parallèle :
+   - la **carte scolaire des collèges publics** (`fr-en-carte-scolaire-colleges-publics`) pour les tronçons de voies de la commune — pagination par lots de 100 (`offset`) car l'API plafonne `limit` à 100 ;
+   - l'**Annuaire de l'Éducation nationale** (`fr-en-annuaire-education`) pour les établissements de la commune.
+   `sector.js` compare ensuite le numéro de voie saisi aux tronçons officiels : plages `n_de_voie_debut/fin`, parité (`P`/`I`/`PI`), indice de répétition (bis, ter…). Résultat : `confirmed`, `ambiguous` (multi-collèges), `range` (voie connue, numéro incompatible), `commune` (secteur communal) ou `not_found` — jamais d'inférence géographique.
+3. **Recherche par établissement** — recherche par nom dans l'annuaire (`search(nom_etablissement, …)`), suggestions en menu déroulant, fiche par UAI. Pour un collège public, la fiche liste ses voies de secteur (`code_rne` ↔ carte scolaire) et propose un tracé indicatif géocodé.
+4. **Stockage local** — favoris et historique dans `localStorage` (clés `monsecteur.*`). Rien ne quitte l'appareil ; aucune recherche n'est enregistrée sur un serveur.
+
+**Frontières de confiance :** les réponses des API sont des données externes non fiables — tout texte inséré dans le DOM passe par `escapeHtml` ou `textContent`. Les requêtes partent du navigateur uniquement (`referrerPolicy: no-referrer`) ; MonSecteur n'opère aucun serveur applicatif.
+
+## Décisions et contraintes
+
+- **Statique et gratuit** : compatible GitHub Pages, aucun service payant, aucune clé d'API.
+- **Fiabilité avant confort** : un secteur n'est affiché que si la donnée officielle le dit ; les trois niveaux (`confirmed`, `partial`, `unknown`) sont visibles avec source et date de consultation.
+- **Limites de données assumées et affichées** : carte scolaire nationale à 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) ; premier degré non couvert adresse par adresse au niveau national ; lycées sans secteur.
+- **Confidentialité par construction** : aucun cookie ni traceur (donc pas de bandeau), favoris locaux, requêtes directes navigateur → API publiques.
+- **Compatibilité** : navigateurs modernes à jour (ES modules, `fetch`, `localStorage`) ; Node.js ≥ 20 pour le build et les tests. Ne prétendre à aucune compatibilité non vérifiée.
+
+## Données et évolutions
+
+Il n'y a ni base de données ni migration : les seules données persistées sont les clés `monsecteur.favoris` et `monsecteur.historique` du `localStorage`, Effacer les données du navigateur ou la page Favoris suffit à les supprimer. Les jeux de données officiels évoluent sans action du projet (carte scolaire : annuelle à la rentrée ; annuaire : continu) — la date de consultation est affichée avec chaque résultat.
+
+## Maintenir ce document
+
+Mettre à jour l'architecture lorsque les frontières ou flux changent (nouvelle source de données, nouveau module, changement d'hébergement). Les détails d'implémentation volatils restent documentés près du code concerné (en-têtes de modules).
