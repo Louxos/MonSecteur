@@ -295,12 +295,36 @@ test('zones de desserte Versailles : décision exacte voie puis commune à règl
   assert.equal(matchZoneDesserte(null, 'Antony', ''), null);
 });
 
+test('rues découpées par tranches de numéros (DSDEN 77) : décision avec numéro, jamais sans', () => {
+  const data = {
+    parVoie: {},
+    parVoieNumeros: {
+      'CHELLES||ALEXIS LEGRAND (ALLEE)': [
+        { min: 1, max: 40, parite: 'pair', lycees: [{ nom: 'Gaston Bachelard', ville: 'CHELLES', principal: true }] },
+        { min: 1, max: 9999, parite: 'impair', lycees: [{ nom: 'Jehan de Chelles', ville: 'CHELLES', principal: true }] },
+        { min: 41, max: 9999, parite: null, lycees: [{ nom: 'René Descartes', ville: 'CHAMPS SUR MARNE', principal: true }] },
+      ],
+    },
+    parCommune: {},
+  };
+  const pair = matchZoneDesserte(data, 'Chelles', 'Allée Alexis Legrand', { number: '12' });
+  assert.equal(pair[0].nom, 'Gaston Bachelard');
+  const impair = matchZoneDesserte(data, 'Chelles', 'Allée Alexis Legrand', { number: 15 });
+  assert.equal(impair[0].nom, 'Jehan de Chelles');
+  const haut = matchZoneDesserte(data, 'Chelles', 'Allée Alexis Legrand', { number: 55 });
+  assert.equal(haut[0].nom, 'René Descartes');
+  assert.equal(matchZoneDesserte(data, 'Chelles', 'Allée Alexis Legrand', {}), null, 'sans numéro : pas de décision');
+  assert.equal(matchZoneDesserte(data, 'Chelles', 'Allée Alexis Legrand', { number: 'abc' }), null);
+  const commune = matchZoneDesserte({ parVoie: {}, parVoieNumeros: {}, parCommune: { MELUN: [{ nom: 'Jacques Amyot', ville: 'MELUN' }] } }, 'Melun', '', {});
+  assert.equal(commune[0].nom, 'Jacques Amyot');
+});
+
 test('normalisation des clés et des voies (zones de desserte)', () => {
   assert.equal(cleZone('Le Pré-Saint-Gervais'), 'LE PRE-SAINT-GERVAIS');
   assert.deepEqual(splitVoie('rue Charles Péguy'), { type: 'RUE', nom: 'CHARLES PEGUY' });
   assert.deepEqual(splitVoie('A Riou'), { type: '', nom: 'A RIOU' });
   assert.deepEqual(splitVoie(''), { type: '', nom: '' });
-  assert.deepEqual([...ZONES_DESERTE_DEPARTEMENTS].sort(), ['78', '91', '92', '95']);
+  assert.deepEqual([...ZONES_DESERTE_DEPARTEMENTS].sort(), ['77', '78', '91', '92', '95']);
 });
 
 test('outils officiels « lycée de secteur » d\'Île-de-France par département', () => {

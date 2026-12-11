@@ -13,7 +13,7 @@
  * voies renvoient exactement les mêmes lycées (aucune inférence).
  */
 
-export const ZONES_DESERTE_DEPARTEMENTS = ['78', '91', '92', '95'];
+export const ZONES_DESERTE_DEPARTEMENTS = ['77', '78', '91', '92', '95'];
 
 /* Types de voie utilisés par les documents SAIO (suffixe « (TYPE) »). */
 const TYPES_VOIE = new Set([
@@ -51,18 +51,41 @@ export function splitVoie(street) {
  * 2. voie sans type si non ambiguë (« ANTONY||A RIOU ») ;
  * 3. commune à règle exacte uniquement (toutes voies identiques).
  */
-export function matchZoneDesserte(data, commune, street) {
-  if (!data?.parVoie || !commune) return null;
+export function matchZoneDesserte(data, commune, street, { number } = {}) {
+  if (!commune) return null;
   const c = cleZone(commune);
   if (!c) return null;
   const { type, nom } = splitVoie(street || '');
   const voieCle = type ? `${c}||${nom} (${type})` : null;
-  const trouve =
-    (voieCle && data.parVoie[voieCle]) ||
-    data.parVoie[`${c}||${nom}`] ||
-    data.parCommune?.[c] ||
-    null;
-  return trouve && trouve.length ? trouve : null;
+
+  /* Voie exacte (règle unique pour toute la voie). */
+  const voie =
+    (voieCle && data?.parVoie?.[voieCle]) || data?.parVoie?.[`${c}||${nom}`] || null;
+  if (voie && voie.length) return voie;
+
+  /* Rue découpée par tranches de numéros (DSDEN 77) : décision seulement
+   * si le numéro de la maison est connu et tombe dans une tranche. */
+  const tranches =
+    (voieCle && data?.parVoieNumeros?.[voieCle]) || data?.parVoieNumeros?.[`${c}||${nom}`] || null;
+  if (tranches) {
+    const numero = Number(number);
+    if (Number.isInteger(numero) && numero > 0) {
+      const candidates = tranches.filter(
+        (t) =>
+          numero >= t.min &&
+          numero <= t.max &&
+          (!t.parite || (t.parite === 'pair' ? numero % 2 === 0 : numero % 2 === 1)),
+      );
+      // la tranche la plus resserrée est la plus spécifique
+      candidates.sort((a, b) => a.max - a.min - (b.max - b.min));
+      if (candidates[0]) return candidates[0].lycees;
+    }
+    return null; // numéro inconnu : on n'infère rien
+  }
+
+  /* Commune à règle par défaut (sectorisation communale). */
+  const communeRule = data?.parCommune?.[c] || null;
+  return communeRule && communeRule.length ? communeRule : null;
 }
 
 /**
@@ -78,7 +101,9 @@ export async function zoneDessertePourAdresse(address) {
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
-    const lycees = matchZoneDesserte(data, address.city, address.street || '');
+    const lycees = matchZoneDesserte(data, address.city, address.street || '', {
+      number: address.housenumber,
+    });
     if (!lycees) return null;
     return { disponible: true, status: 'confirmed', lycees, meta: data.meta || {} };
   } catch {

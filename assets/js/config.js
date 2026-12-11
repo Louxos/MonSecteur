@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.8.5',
+  version: '0.8.6',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',
@@ -79,6 +79,17 @@ export const SOURCES = {
     api: 'https://bv.ac-versailles.fr/rechetab/',
     licence: 'Document administratif — article L321-2 du CRPA (source et date indiquées, contenu non altéré)',
     coverage: 'Départements 78, 91, 92 et 95 — zones de desserte des lycées voie par voie',
+    frequency: 'À chaque rentrée scolaire',
+  },
+  sectorisationLycees77: {
+    id: 'sectorisationLycees77',
+    dataset: 'sectorisation-lycees-77',
+    name: 'Sectorisation des lycées publics de Seine-et-Marne (2nde générale et technologique)',
+    provider: 'DSDEN de Seine-et-Marne (académie de Créteil)',
+    url: 'https://www.dsden77.ac-creteil.fr/spip.php?article1162',
+    api: 'https://www.dsden77.ac-creteil.fr/',
+    licence: 'Document administratif — article L321-2 du CRPA (source et date indiquées, contenu non altéré)',
+    coverage: 'Seine-et-Marne (77) — sectorisation communale et rue par rue avec tranches de numéros',
     frequency: 'À chaque rentrée scolaire',
   },
   osm: {

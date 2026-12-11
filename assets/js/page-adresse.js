@@ -336,7 +336,7 @@ function buildZoneDesserteResult(result, lycees) {
       title: 'Lycée de secteur — zone de desserte',
       message: `Votre adresse relève de la zone de desserte : ${labels.join(' · ')}.`,
       details:
-        `Source : « Zone de desserte en fonction du domicile de résidence des élèves », département ${meta.departement || '?'} — Rectorat de l'académie de Versailles (SAIO)` +
+        `Source : « ${meta.titre || 'Zone de desserte en fonction du domicile de résidence des élèves'} », département ${meta.departement || '?'} — ${meta.organisme || 'Rectorat de l’académie de Versailles (SAIO)'}` +
         `${meta.rentree ? `, rentrée ${meta.rentree}` : ''}${meta.genere ? `, document généré le ${meta.genere}` : ''}. ` +
         `Document administratif réutilisé conformément à l'article L321-2 du CRPA, sans altération. Consulté le ${date}.`,
     }),
@@ -934,8 +934,10 @@ function renderSources(address, schools, sectorRecords) {
   }
   if (state.zoneDesserte?.disponible) {
     const m = state.zoneDesserte.meta || {};
+    const source =
+      String(m.departement) === '77' ? SOURCES.sectorisationLycees77 : SOURCES.zonesDesserteVersailles;
     entries.push(
-      `${SOURCES.zonesDesserteVersailles.name} — département ${m.departement || '?'}${m.rentree ? `, rentrée ${m.rentree}` : ''}${m.genere ? `, document généré le ${m.genere}` : ''}. ${SOURCES.zonesDesserteVersailles.licence}. Consultée le ${date}.`,
+      `${source.name} — département ${m.departement || '?'}${m.rentree ? `, rentrée ${m.rentree}` : ''}${m.genere ? `, document généré le ${m.genere}` : ''}. ${source.licence}. Consultée le ${date}.`,
     );
   }
   const box = sourceNote(entries);
