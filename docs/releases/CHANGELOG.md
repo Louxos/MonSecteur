@@ -20,6 +20,12 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.8.2] — 2026-12-10
+
+### Corrigé
+
+- **Carte : tuiles « 403 Access blocked »** — les serveurs bénévoles OpenStreetMap appliquent une politique d'usage stricte et bloquaient le chargement (« App is not following the tile usage policy »). Le fond de carte est désormais une **chaîne de fournisseurs avec bascule automatique** : style clair CARTO (données OpenStreetMap, usage web toléré avec attribution), puis serveurs OpenStreetMap standard, puis OpenStreetMap France. La bascule se déclenche après quelques erreurs de tuiles ; le message d'avertissement n'apparaît qu'après épuisement de tous les fournisseurs. L'attribution reste visible à chaque bascule.
+
 ## [0.8.1] — 2026-12-10
 
 ### Ajouté
@@ -164,7 +170,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.1...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/Louxos/MonSecteur/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Louxos/MonSecteur/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...v0.7.0

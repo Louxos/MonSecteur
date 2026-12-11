@@ -165,6 +165,16 @@ test("les animations d'entrée respectent prefers-reduced-motion", async () => {
   assert.ok(index.includes('hero__title rise'), "le titre d'accueil doit s'animer à l'ouverture");
 });
 
+test('les cartes basculent automatiquement de fournisseur de tuiles', async () => {
+  const map = await readFile(join(ROOT, 'assets/js/map.js'), 'utf8');
+  assert.ok(map.includes('TILE_PROVIDERS'), 'chaîne de fournisseurs de tuiles requise');
+  assert.ok(map.includes('cartocdn.com'), 'fournisseur principal tolérant pour usage web');
+  assert.ok(map.includes('tile.openstreetmap.org'), 'repli OpenStreetMap standard');
+  assert.ok(map.includes('tile.openstreetmap.fr'), 'repli OpenStreetMap France');
+  assert.ok(map.includes('tileerror'), 'gestion des erreurs de tuiles requise');
+  assert.ok(map.includes('TILE_ERROR_THRESHOLD'), 'seuil de bascule automatique requis');
+});
+
 test('les popups de carte proposent un lien vers la fiche', async () => {
   const map = await readFile(join(ROOT, 'assets/js/map.js'), 'utf8');
   assert.ok(map.includes('popup__link'), 'popupContent doit générer un lien de fiche');
