@@ -14,6 +14,12 @@ import {
   searchLocalSectorDatasets,
 } from './api.js';
 import { isOccitanieDepartement, normaliseDepartement, secteurLyceePourAdresse } from './lycee.js';
+import {
+  isParis,
+  matchEcoleCard,
+  normaliseNomParis,
+  secteurParis,
+} from './paris.js';
 import { traceSectorStreets } from './sector-trace.js';
 import { matchSector, describeRecord } from './sector.js';
 import { createAddressAutocomplete } from './autocomplete.js';
@@ -48,6 +54,10 @@ const state = {
   schools: [],
   sector: null,
   map: null,
+  sectorShapes: [],
+  parisAnnee: '',
+  lyceeOccitanie: false,
+  parisSecteurs: false,
 };
 
 const dom = {};
@@ -182,6 +192,10 @@ function renderChoiceList(results) {
 
 async function runSearch(address) {
   state.address = address;
+  state.sectorShapes = [];
+  state.parisAnnee = '';
+  state.lyceeOccitanie = false;
+  state.parisSecteurs = false;
   dom.results.hidden = false;
   dom.summary.replaceChildren();
   dom.summary.hidden = false;
@@ -229,6 +243,74 @@ async function runSearch(address) {
       }),
     );
   }
+}
+
+/**
+ * Bloc « école de secteur confirmée » (Ville de Paris) dans la section
+ * « Ce que l'on sait » : carte de l'Annuaire si l'appariement par nom
+ * réussit, sinon l'établissement officiel de la DASCO tel que publié.
+ */
+function buildParisEcoleConfirmee(res, type, ecoles) {
+  const cell = el('div');
+  const label = type === 'maternelle' ? 'École maternelle' : 'École élémentaire';
+  const date = new Date().toLocaleDateString('fr-FR');
+  const source =
+    'Source : « Secteurs scolaires » de la Ville de Paris (Direction des Affaires Scolaires, DASCO), ' +
+    `année scolaire ${res.annee}. Licence ODbL. Consultée le ${date}.`;
+  cell.append(
+    confidenceBlock('confirmed', {
+      title: `${label} de secteur confirmée`,
+      message: `Votre adresse est rattachée à « ${res.etablissements[0].nom } » par la sectorisation publiée de la Ville de Paris.`,
+      details: source,
+    }),
+  );
+  const group = el('div');
+  group.append(groupHeader(`${label} de secteur`, res.etablissements.length));
+  res.etablissements.forEach((etab) => {
+    const school = matchEcoleCard(ecoles, etab.nom);
+    if (school) {
+      group.append(schoolCard(school, { role: 'sector', badge: 'Secteur de rattachement' }));
+    } else {
+      group.append(
+        el('div', { class: 'list-item' }, [
+          el('div', { class: 'list-item__body' }, [
+            el('p', { class: 'list-item__title', text: etab.nom }),
+            el('p', {
+              class: 'list-item__meta',
+              text: [etab.adresse, 'Établissement publié par la Ville de Paris'].filter(Boolean).join(' · '),
+            }),
+          ]),
+        ]),
+      );
+    }
+  });
+  cell.append(group);
+  if (res.shapes?.length) state.sectorShapes.push(...res.shapes);
+  return cell;
+}
+
+/**
+ * Secteur d'école parisien partagé entre plusieurs établissements :
+ * présenté comme un choix, jamais comme une certitude.
+ */
+function buildParisEcolePartagee(res, type) {
+  const label = type === 'maternelle' ? 'École maternelle' : 'École élémentaire';
+  const date = new Date().toLocaleDateString('fr-FR');
+  const source =
+    'Source : « Secteurs scolaires » de la Ville de Paris (Direction des Affaires Scolaires, DASCO), ' +
+    `année scolaire ${res.annee}. Licence ODbL. Consultée le ${date}.`;
+  const cell = el('div');
+  cell.append(
+    confidenceBlock('partial', {
+      title: `${label} : secteur partagé — à confirmer`,
+      message: `Plusieurs établissements se partagent le secteur de votre adresse : ${res.etablissements
+        .map((e) => e.nom)
+        .join(' · ')}.`,
+      details: source,
+    }),
+  );
+  if (res.shapes?.length) state.sectorShapes.push(...res.shapes);
+  return cell;
 }
 
 /**
@@ -289,8 +371,11 @@ function buildLyceeSectorResult(result, lycees) {
       ),
     );
   }
-  if (result.shapes?.length && state.map?.addPolygons) {
-    state.map.addPolygons(result.shapes);
+  if (result.shapes?.length) {
+    state.sectorShapes.push(...result.shapes);
+  }
+  if (result.status === 'confirmed' || result.status === 'ambiguous') {
+    state.lyceeOccitanie = true;
   }
   return cell;
 }
@@ -437,6 +522,8 @@ async function renderResults(address, schools, sector) {
    * ne peut pas déterminer — plutôt qu'un mélange de pastilles. */
   const knownWrap = el('section', { class: 'result-group result-group--known rise' });
   const restWrap = el('section', { class: 'result-group rise' });
+  let knownCount = 0;
+  let restCount = 0;
 
   /* --- Collège de secteur ---------------------------------------- */
   const collegeBlock = el('div');
@@ -549,28 +636,11 @@ async function renderResults(address, schools, sector) {
     }
   }
   if (sector.status === 'confirmed') {
-    knownWrap.append(
-      sectionHead(
-        'Ce que l’on sait',
-        'Confirmé par la carte scolaire officielle du ministère de l’Éducation nationale.',
-      ),
-    );
     knownWrap.append(collegeBlock);
-    container.append(knownWrap);
-    restWrap.append(
-      sectionHead(
-        'À confirmer ou non déterminable',
-        "Les éléments ci-dessous ne sont pas confirmés adresse par adresse par une source nationale : vérifiez auprès des autorités indiquées.",
-      ),
-    );
+    knownCount += 1;
   } else {
-    restWrap.append(
-      sectionHead(
-        'À confirmer ou non déterminable',
-        "Aucune source nationale ne confirme adresse par adresse les éléments ci-dessous : vérifiez auprès des autorités indiquées.",
-      ),
-    );
     restWrap.append(collegeBlock);
+    restCount += 1;
   }
 
   /* --- Établissements du premier degré ---------------------------- */
@@ -578,17 +648,69 @@ async function renderResults(address, schools, sector) {
   const elementaire = schools.filter((s) => (s.levels || [s.level]).includes('elementaire'));
   const lycees = schools.filter((s) => (s.levels || [s.level]).includes('lycee'));
 
+  /* Paris : la Ville de Paris publie ses secteurs scolaires (écoles et
+   * collèges) avec leurs périmètres officiels — on peut confirmer. */
+  let parisEcoles = null;
+  if (isParis(address) && (maternelle.length || elementaire.length)) {
+    try {
+      const [resMat, resElem, resColl] = await Promise.all([
+        secteurParis('maternelle', address),
+        secteurParis('elementaire', address),
+        secteurParis('college', address),
+      ]);
+      parisEcoles = { maternelle: resMat, elementaire: resElem, college: resColl };
+      state.parisSecteurs = Boolean(
+        (resMat?.disponible && resMat.status !== 'not_found') ||
+          (resElem?.disponible && resElem.status !== 'not_found'),
+      );
+      if (resMat?.annee) state.parisAnnee = resMat.annee;
+      if (resElem?.annee && !state.parisAnnee) state.parisAnnee = resElem.annee;
+      /* Le collège parisien est déjà confirmé par la carte scolaire
+       * nationale : on trace son périmètre officiel si la Ville publie
+       * le même établissement (contrôle par le nom normalisé). */
+      if (resColl?.status === 'confirmed' && resColl.shapes?.length) {
+        const nomColl = schoolsByUai.get(state.sector?.rnne?.[0])?.nom || '';
+        const cible = normaliseNomParis(nomColl);
+        const accord = cible && resColl.etablissements.some((e) => {
+          const paris = normaliseNomParis(e.nom);
+          return paris && (paris === cible || paris.includes(cible) || cible.includes(paris));
+        });
+        if (accord) state.sectorShapes.push(...resColl.shapes);
+      }
+    } catch {
+      parisEcoles = null; // repli : notice communale classique
+    }
+  }
+
   if (maternelle.length || elementaire.length) {
     const block = el('section', { class: 'result-group' });
-    block.append(
-      confidenceBlock('partial', {
+    const parisConfirmes = parisEcoles
+      ? ['maternelle', 'elementaire'].filter(
+          (t) => parisEcoles[t]?.status === 'confirmed' && parisEcoles[t]?.etablissements?.length,
+        )
+      : [];
+    const parisPartages = parisEcoles
+      ? ['maternelle', 'elementaire'].filter((t) => parisEcoles[t]?.status === 'ambiguous')
+      : [];
+    parisConfirmes.forEach((type) => {
+      const res = parisEcoles[type];
+      knownWrap.append(buildParisEcoleConfirmee(res, type, [...maternelle, ...elementaire]));
+      knownCount += 1;
+    });
+    parisPartages.forEach((type) => {
+      block.append(buildParisEcolePartagee(parisEcoles[type], type));
+    });
+    if (!parisConfirmes.length && !parisPartages.length) {
+      block.append(
+        confidenceBlock('partial', {
         title: 'Écoles : secteur fixé par la commune',
         message:
           "Le secteur des écoles est arrêté localement et n’existe pas au niveau national : les écoles ci-dessous sont celles de votre commune, à confirmer auprès d’elle.",
         details:
           "Le rattachement d’une adresse à une école maternelle ou élémentaire est décidé par la commune ou le regroupement pédagogique intercommunal (RPI) avec la DSDEN. Aucun jeu de données national ne l’attribue adresse par adresse : MonSecteur n’invente donc pas de secteur et liste simplement les établissements de la commune, publiés dans l’Annuaire de l’Éducation nationale.",
-      }),
-    );
+        }),
+      );
+    }
     block.append(buildLocalData(address.city));
     const group = el('div');
     group.append(
@@ -617,6 +739,7 @@ async function renderResults(address, schools, sector) {
     }
     block.append(group);
     restWrap.append(block);
+    restCount += 1;
   }
 
   /* --- Lycées ------------------------------------------------------ */
@@ -660,8 +783,10 @@ async function renderResults(address, schools, sector) {
     block.append(group);
     if (lyceeResult && lyceeResult.status === 'confirmed') {
       knownWrap.append(block);
+      knownCount += 1;
     } else {
       restWrap.append(block);
+      restCount += 1;
     }
   }
 
@@ -674,18 +799,45 @@ async function renderResults(address, schools, sector) {
     );
   }
 
-  /* La section « à confirmer » n'est montrée que si elle a un contenu. */
-  if (restWrap.childElementCount >= 2) container.append(restWrap);
+  if (knownCount) {
+    knownWrap.prepend(
+      sectionHead(
+        'Ce que l’on sait',
+        'Confirmé par les données officielles publiées : carte scolaire nationale, Ville de Paris ou région académique Occitanie.',
+      ),
+    );
+    container.append(knownWrap);
+  }
+  if (restCount) {
+    restWrap.prepend(
+      sectionHead(
+        'À confirmer ou non déterminable',
+        "Les éléments ci-dessous ne sont pas confirmés adresse par adresse par une source officielle : vérifiez auprès des autorités indiquées.",
+      ),
+    );
+    container.append(restWrap);
+  }
 
   dom.list.replaceChildren(container);
 }
 
 function renderSources(address, schools, sectorRecords) {
+  const date = new Date().toLocaleDateString('fr-FR');
   const entries = [
     `${SOURCES.geopf.name} (${SOURCES.geopf.provider}) — autocomplétion et géocodage de l'adresse. Licence : ${SOURCES.geopf.licence}.`,
     `${SOURCES.carteScolaire.name} — ${SOURCES.carteScolaire.provider}. ${sectorRecords.length} tronçon(s) de voie pour ${address.city}. Licence : ${SOURCES.carteScolaire.licence}.`,
     `${SOURCES.annuaire.name} — ${SOURCES.annuaire.provider}. ${schools.length} établissement(s) référencé(s) pour ${address.city}. Licence : ${SOURCES.annuaire.licence}.`,
   ];
+  if (state.lyceeOccitanie) {
+    entries.push(
+      `${SOURCES.carteScolaireOccitanie.name} — secteur de lycée confirmé et périmètres officiels. Licence : ${SOURCES.carteScolaireOccitanie.licence}. Consultée le ${date}.`,
+    );
+  }
+  if (state.parisSecteurs) {
+    entries.push(
+      `${SOURCES.secteursScolairesParis.name} (${SOURCES.secteursScolairesParis.provider})${state.parisAnnee ? ` — année scolaire ${state.parisAnnee}` : ''}. Licence : ${SOURCES.secteursScolairesParis.licence}. Consultée le ${date}.`,
+    );
+  }
   const box = sourceNote(entries);
   dom.sources.replaceChildren(box);
 }
@@ -785,6 +937,11 @@ function renderMap(address, schools, sector) {
         }),
       });
     });
+
+  /* Périmètres officiels (Occitanie, Paris) collectés pendant le rendu. */
+  if (state.sectorShapes?.length) {
+    state.map.addPolygons(state.sectorShapes);
+  }
 
   const points = [
     { lat: address.lat, lon: address.lon },

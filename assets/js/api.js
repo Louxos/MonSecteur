@@ -483,6 +483,49 @@ export async function occitanieShapesForRecords(records, { signal, cap = 12 } = 
 }
 
 /* ------------------------------------------------------------------ */
+/* Paris — secteurs scolaires publiés par la Ville de Paris (DASCO)      */
+/* (opendata.paris.fr, licence ODbL — réutilisation légale)              */
+/* ------------------------------------------------------------------ */
+
+const ODS_PARIS_HOST = 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/';
+
+/** Jeux de données des secteurs scolaires parisiens, par niveau. */
+export const PARIS_SECTEURS_DATASETS = {
+  college: 'secteurs-scolaires-colleges',
+  elementaire: 'secteurs-scolaires-ecoles-elementaires',
+  maternelle: 'secteurs-scolaires-maternelles',
+};
+
+/**
+ * Secteurs parisiens proches d'un point (pré-filtre serveur par distance,
+ * décision exacte ensuite côté client — module paris.js).
+ *
+ * @param {'college'|'elementaire'|'maternelle'} type
+ * @param {number} lon  longitude du point géocodé
+ * @param {number} lat  latitude du point géocodé
+ * @param {object} options { distanceM, shapes, year, signal }
+ */
+export async function parisSecteursProches(
+  type,
+  lon,
+  lat,
+  { signal, distanceM = 500, shapes = false, year = '' } = {},
+) {
+  const dataset = PARIS_SECTEURS_DATASETS[type];
+  if (!dataset || !Number.isFinite(lon) || !Number.isFinite(lat)) return [];
+  const conditions = [`within_distance(geo_shape, geom'POINT(${lon} ${lat})', ${distanceM}m)`];
+  if (year) conditions.push(`annee_scol="${odsString(year)}"`);
+  const select = shapes
+    ? 'libelle,lib_etab_1,lib_etab_2,lib_etab_3,lib_etab_4,adr_etab_1,adr_etab_2,adr_etab_3,adr_etab_4,annee_scol,type_etabl,geo_shape'
+    : 'libelle,lib_etab_1,lib_etab_2,lib_etab_3,lib_etab_4,adr_etab_1,annee_scol,type_etabl';
+  return fetchOdsAll(
+    dataset,
+    { where: conditions.join(' and '), select, order_by: 'annee_scol' },
+    { signal, host: ODS_PARIS_HOST, cap: 400 },
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Normalisation des établissements                                      */
 /* ------------------------------------------------------------------ */
 

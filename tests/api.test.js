@@ -11,6 +11,16 @@ import assert from 'node:assert/strict';
 import { detectLevel, detectLevels, ApiError, odsUrl, schoolTypeFilter, odsPageUrl, filterSectorDatasets, localSectorSearchUrl } from '../assets/js/api.js';
 import { matchSector } from '../assets/js/sector.js';
 import { parseOccitanieCote, normaliseOccitanieRecords, isOccitanieDepartement } from '../assets/js/api.js';
+import {
+  pointInRing,
+  geometryContainsPoint,
+  ringsOfGeometry,
+  latestYearRecords,
+  matchParisRecords,
+  normaliseNomParis,
+  matchEcoleCard,
+  isParis,
+} from '../assets/js/paris.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -173,6 +183,80 @@ test('le matcher national trouve le lycée de secteur Occitanie (bout en bout)',
   });
   assert.equal(unique.status, 'confirmed');
   assert.deepEqual(unique.rnne, ['0110022P']);
+});
+
+test('point-dans-polygone : dedans, dehors, trou et MultiPolygon', () => {
+  const square = [[0, 0], [0, 2], [2, 2], [2, 0], [0, 0]];
+  assert.equal(pointInRing(1, 1, square), true);
+  assert.equal(pointInRing(3, 1, square), false);
+  const avecTrou = {
+    type: 'Polygon',
+    coordinates: [[[0, 0], [0, 4], [4, 4], [4, 0], [0, 0]], [[1, 1], [1, 3], [3, 3], [3, 1], [1, 1]]],
+  };
+  assert.equal(geometryContainsPoint(avecTrou, 0.5, 2), true);
+  assert.equal(geometryContainsPoint(avecTrou, 2, 2), false); // dans le trou
+  const feature = {
+    type: 'Feature',
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: [[[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]], [[[5, 5], [5, 6], [6, 6], [6, 5], [5, 5]]]],
+    },
+  };
+  assert.equal(geometryContainsPoint(feature, 5.5, 5.5), true);
+  assert.equal(geometryContainsPoint(feature, 2, 2), false);
+  assert.equal(ringsOfGeometry(feature).length, 2);
+});
+
+test('année scolaire la plus récente retenue pour les secteurs parisiens', () => {
+  const rows = [
+    { annee_scol: '2023-2024' },
+    { annee_scol: '2026-2027' },
+    { annee_scol: '2024-2025' },
+    { annee_scol: '2026-2027' },
+  ];
+  const latest = latestYearRecords(rows);
+  assert.equal(latest.length, 2);
+  assert.ok(latest.every((r) => r.annee_scol === '2026-2027'));
+});
+
+test('décision exacte Paris : un seul secteur = confirmé, chevauchement = choix', () => {
+  const A = {
+    lib_etab_1: 'AIME CESAIRE',
+    adr_etab_1: '22 RUE PAJOL',
+    annee_scol: '2026-2027',
+    geo_shape: { type: 'Polygon', coordinates: [[[2.36, 48.88], [2.36, 48.89], [2.38, 48.89], [2.38, 48.88], [2.36, 48.88]]] },
+  };
+  const B = {
+    lib_etab_1: 'FRANCOISE DOLTO',
+    annee_scol: '2026-2027',
+    geo_shape: { type: 'Polygon', coordinates: [[[2.37, 48.885], [2.37, 48.895], [2.39, 48.895], [2.39, 48.885], [2.37, 48.885]]] },
+  };
+  const C = {
+    lib_etab_1: 'ECOLE X',
+    lib_etab_2: 'ECOLE Y',
+    annee_scol: '2026-2027',
+    geo_shape: { type: 'Polygon', coordinates: [[[2.35, 48.88], [2.35, 48.89], [2.37, 48.89], [2.37, 48.88], [2.35, 48.88]]] },
+  };
+  const un = matchParisRecords([A, B], 2.365, 48.885); // dans A seulement
+  assert.equal(un.etablissements.length, 1);
+  assert.equal(un.etablissements[0].nom, 'AIME CESAIRE');
+  const deux = matchParisRecords([A, B], 2.375, 48.887); // chevauchement A∩B
+  assert.equal(deux.etablissements.length, 2);
+  const triple = matchParisRecords([A, B, C], 2.365, 48.885); // A + C (avec 2 étab)
+  assert.equal(triple.etablissements.length, 3);
+});
+
+test('appariement des noms Paris (DASCO) ↔ Annuaire de l’Éducation nationale', () => {
+  assert.equal(normaliseNomParis('PIERRE GIRARD (9) ELEM'), 'PIERRE GIRARD');
+  const ecoles = [{ nom: 'École élémentaire Pierre Girard' }];
+  assert.equal(matchEcoleCard(ecoles, 'PIERRE GIRARD (9) ELEM')?.nom, 'École élémentaire Pierre Girard');
+  assert.equal(matchEcoleCard(ecoles, 'JEAN MOULIN (12) ELEM'), null);
+});
+
+test('isParis : commune de Paris uniquement (code INSEE 75056)', () => {
+  assert.equal(isParis({ citycode: '75056' }), true);
+  assert.equal(isParis({ citycode: '77447' }), false);
+  assert.equal(isParis({}), false);
 });
 
 test('localSectorSearchUrl pointe vers la recherche officielle data.gouv', () => {

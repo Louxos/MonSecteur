@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.7.0',
+  version: '0.8.0',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',
@@ -57,6 +57,17 @@ export const SOURCES = {
     api: 'https://data.occitanie.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-occitanie-carte-scolaire-des-colleges-lycees-publics/records',
     licence: 'Licence Ouverte 2.0 (Etalab)',
     coverage: '13 départements : 09, 11, 12, 30, 31, 32, 34, 46, 48, 65, 66, 81, 82 — collèges et lycées publics, voie par voie (numéros et parité) avec périmètres géographiques',
+    frequency: 'Annuelle, à la rentrée scolaire',
+  },
+  secteursScolairesParis: {
+    id: 'secteursScolairesParis',
+    dataset: 'secteurs-scolaires-colleges',
+    name: 'Secteurs scolaires de Paris — collèges, écoles élémentaires et maternelles',
+    provider: 'Direction des Affaires Scolaires (DASCO) — Ville de Paris',
+    url: 'https://opendata.paris.fr/explore/dataset/secteurs-scolaires-colleges/',
+    api: 'https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/secteurs-scolaires-colleges/records',
+    licence: 'Open Database License (ODbL)',
+    coverage: 'Paris uniquement — périmètres géographiques officiels par année scolaire',
     frequency: 'Annuelle, à la rentrée scolaire',
   },
   osm: {

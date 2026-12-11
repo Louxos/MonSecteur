@@ -20,6 +20,22 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.8.0] — 2026-12-10
+
+### Ajouté
+
+- **Sectorisation officielle de la Ville de Paris** : la DASCO publie sur `opendata.paris.fr` (licence ODbL) les secteurs scolaires parisiens avec leurs **périmètres géographiques** — collèges, écoles élémentaires, écoles maternelles, année scolaire en cours.
+  - À Paris, **l'école de secteur est confirmée** (maternelle et élémentaire) et affichée dans « Ce que l'on sait », avec la carte de l'Annuaire de l'Éducation nationale quand l'appariement par nom réussit (sinon l'établissement officiel DASCO tel que publié) ;
+  - **Secteurs partagés** (plusieurs écoles sur la zone) présentés comme « à confirmer » — jamais comme une certitude ;
+  - **Périmètre officiel du collège parisien tracé sur la carte**, en croisement par nom normalisé avec la confirmation issue de la carte scolaire nationale ;
+  - Méthode : pré-filtre serveur par distance (`within_distance`) puis décision exacte point-dans-polygone côté client, dernière année scolaire publiée retenue — nouvelle source documentée dans les sources affichées.
+- Source « Secteurs scolaires de Paris » documentée (organisme, couverture, fréquence, licence).
+
+### Corrigé
+
+- **Les périmètres officiels d'Occitanie (v0.7.0) ne s'affichaient jamais** : ils étaient dessinés avant que la carte ne soit réinitialisée pour les marqueurs — ils sont désormais collectés pendant le rendu puis tracés après les marqueurs.
+- **La section « À confirmer » pouvait disparaître** quand le collège était confirmé et qu'aucun lycée n'était listé : les titres de sections sont posés à la fin du rendu et chaque section n'est affichée que selon son contenu réel.
+
 ## [0.7.0] — 2026-12-10
 
 ### Ajouté
@@ -138,7 +154,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Louxos/MonSecteur/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Louxos/MonSecteur/compare/v0.4.0...v0.5.0
