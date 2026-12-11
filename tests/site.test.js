@@ -165,12 +165,14 @@ test("les animations d'entrée respectent prefers-reduced-motion", async () => {
   assert.ok(index.includes('hero__title rise'), "le titre d'accueil doit s'animer à l'ouverture");
 });
 
-test('les cartes utilisent le fond OpenStreetMap standard et signalent les tuiles en échec', async () => {
+test('les cartes basculent automatiquement : OpenStreetMap → OSM France → Esri', async () => {
   const map = await readFile(join(ROOT, 'assets/js/map.js'), 'utf8');
-  assert.ok(map.includes('tile.openstreetmap.org'), 'fond de carte OpenStreetMap requis');
-  assert.ok(!map.includes('cartocdn.com'), 'aucun fournisseur demandant un compte API');
-  assert.ok(!map.includes('TILE_PROVIDERS'), 'fond de carte simple, sans chaîne de fournisseurs');
-  assert.ok(map.includes('tileerror'), 'gestion des erreurs de tuiles requise');
+  assert.ok(map.includes('tile.openstreetmap.org'), 'fond OpenStreetMap standard requis');
+  assert.ok(map.includes('tile.openstreetmap.fr'), 'repli OpenStreetMap France requis');
+  assert.ok(map.includes('server.arcgisonline.com'), 'repli Esri sans clé API requis');
+  assert.ok(!map.includes('cartocdn.com'), 'aucun fournisseur perçu comme demandant un compte');
+  assert.ok(map.includes('tileerror') && map.includes('tileload'), 'gestion des erreurs de tuiles requise');
+  assert.ok(map.includes('TILE_ERROR_THRESHOLD'), 'seuil de bascule automatique requis');
 });
 
 test('les popups de carte proposent un lien vers la fiche', async () => {

@@ -4,11 +4,42 @@
  * Leaflet est embarqué dans le dépôt (assets/vendor/leaflet) : aucune
  * requête vers un CDN, le site fonctionne sans réseau supplémentaire.
  * Le fond de carte provient d'OpenStreetMap (ODbL) avec attribution.
+ * En cas de blocage ou de panne, la carte bascule automatiquement vers
+ * OpenStreetMap France puis vers Esri World Street Map (sans clé d'API).
  */
 
-const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Contributeurs OpenStreetMap</a>';
+/**
+ * Fonds de carte, par ordre de préférence — tous sans clé d'API :
+ * 1. OpenStreetMap standard (serveurs officiels du projet OSM) ;
+ * 2. OpenStreetMap France (serveur européen de l'association OSM France) ;
+ * 3. Esri World Street Map (infrastructure professionnelle Esri, usage web
+ *    raisonnable toléré avec attribution complète).
+ * Les serveurs bénévoles OSM appliquent une politique d'usage stricte et
+ * bloquent parfois des sites (403) : après plusieurs erreurs de tuiles, la
+ * carte bascule automatiquement vers le fournisseur suivant.
+ */
+const TILE_PROVIDERS = [
+  {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Contributeurs OpenStreetMap</a>',
+    maxZoom: 19,
+    subdomains: 'abc',
+  },
+  {
+    url: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.fr/" target="_blank" rel="noopener">OpenStreetMap France</a>, donn&eacute;es &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>',
+    maxZoom: 19,
+    subdomains: 'abc',
+  },
+  {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution:
+      'Tuiles &copy; <a href="https://goto.arcgisonline.com/maps/World_Street_Map" target="_blank" rel="noopener">Esri</a> — Sources : Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, &copy; contributeurs OpenStreetMap, communaut&eacute; SIG',
+    maxZoom: 19,
+  },
+];
 
 export function leafletAvailable() {
   return typeof window.L !== 'undefined';
@@ -47,15 +78,45 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     attributionControl: true,
   });
 
-  window.L.tileLayer(TILE_URL, {
-    attribution: TILE_ATTRIBUTION,
-    maxZoom: 19,
-    crossOrigin: true,
-  })
-    .on('tileerror', () => {
-      if (onTileError) onTileError();
-    })
-    .addTo(map);
+  /* Fond de carte résilient : après plusieurs erreurs de tuiles
+   * (blocage 403, panne), bascule automatique vers le fournisseur
+   * suivant ; l'avertissement n'est montré qu'après épuisement des
+   * fournisseurs disponibles. */
+  let tileLayer = null;
+  let tileProviderIndex = 0;
+  let tileErrors = 0;
+  let tileWarningShown = false;
+  const TILE_ERROR_THRESHOLD = 3;
+
+  const addTileLayer = (index) => {
+    const provider = TILE_PROVIDERS[index];
+    if (!provider) return;
+    if (tileLayer) map.removeLayer(tileLayer);
+    tileErrors = 0;
+    tileLayer = window.L
+      .tileLayer(provider.url, {
+        attribution: provider.attribution,
+        maxZoom: provider.maxZoom,
+        subdomains: provider.subdomains,
+        crossOrigin: true,
+      })
+      .on('tileload', () => {
+        tileErrors = 0;
+      })
+      .on('tileerror', () => {
+        tileErrors += 1;
+        if (tileErrors < TILE_ERROR_THRESHOLD) return;
+        if (tileProviderIndex < TILE_PROVIDERS.length - 1) {
+          tileProviderIndex += 1;
+          addTileLayer(tileProviderIndex);
+        } else if (!tileWarningShown && onTileError) {
+          tileWarningShown = true;
+          onTileError();
+        }
+      })
+      .addTo(map);
+  };
+  addTileLayer(tileProviderIndex);
 
   /* Correctif du rendu grisé : recalcul de la taille après affichage du
    * conteneur (les sections sont dépliées après création). */
