@@ -25,6 +25,7 @@ import {
   normaliseNomParis,
   secteurParis,
 } from './paris.js';
+import { zoneDessertePourAdresse } from './versailles.js';
 import { traceSectorStreets } from './sector-trace.js';
 import { matchSector, describeRecord } from './sector.js';
 import { createAddressAutocomplete } from './autocomplete.js';
@@ -63,6 +64,7 @@ const state = {
   parisAnnee: '',
   lyceeOccitanie: false,
   parisSecteurs: false,
+  zoneDesserte: null,
 };
 
 const dom = {};
@@ -201,6 +203,7 @@ async function runSearch(address) {
   state.parisAnnee = '';
   state.lyceeOccitanie = false;
   state.parisSecteurs = false;
+  state.zoneDesserte = null;
   dom.results.hidden = false;
   dom.summary.replaceChildren();
   dom.summary.hidden = false;
@@ -315,6 +318,59 @@ function buildParisEcolePartagee(res, type) {
     }),
   );
   if (res.shapes?.length) state.sectorShapes.push(...res.shapes);
+  return cell;
+}
+
+/**
+ * Bloc « lycée de secteur » d'après la zone de desserte publiée par le
+ * rectorat de l'académie de Versailles (SAIO) — document administratif
+ * extrait fidèlement (L321-2 CRPA), sans donnée personnelle.
+ */
+function buildZoneDesserteResult(result, lycees) {
+  const cell = el('div');
+  const date = new Date().toLocaleDateString('fr-FR');
+  const meta = result.meta || {};
+  const labels = result.lycees.map((l) => (l.ville ? `${l.nom} (${l.ville})` : l.nom));
+  cell.append(
+    confidenceBlock('confirmed', {
+      title: 'Lycée de secteur — zone de desserte',
+      message: `Votre adresse relève de la zone de desserte : ${labels.join(' · ')}.`,
+      details:
+        `Source : « Zone de desserte en fonction du domicile de résidence des élèves », département ${meta.departement || '?'} — Rectorat de l'académie de Versailles (SAIO)` +
+        `${meta.rentree ? `, rentrée ${meta.rentree}` : ''}${meta.genere ? `, document généré le ${meta.genere}` : ''}. ` +
+        `Document administratif réutilisé conformément à l'article L321-2 du CRPA, sans altération. Consulté le ${date}.`,
+    }),
+  );
+  const group = el('div');
+  group.append(groupHeader('Lycée de secteur', result.lycees.length));
+  result.lycees.forEach((l) => {
+    const nomCible = normaliseNomParis(l.nom);
+    const candidats = (lycees || []).filter((s) => {
+      const n = normaliseNomParis(s.nom);
+      return n && nomCible && (n === nomCible || n.includes(nomCible) || nomCible.includes(n));
+    });
+    const school =
+      (l.ville &&
+        candidats.find((s) => normaliseNomParis(s.ville) === normaliseNomParis(l.ville))) ||
+      candidats[0] ||
+      null;
+    if (school) {
+      group.append(schoolCard(school, { role: 'sector', badge: 'Zone de desserte' }));
+    } else {
+      group.append(
+        el('div', { class: 'list-item' }, [
+          el('div', { class: 'list-item__body' }, [
+            el('p', { class: 'list-item__title', text: l.ville ? `Lycée ${l.nom} (${l.ville})` : `Lycée ${l.nom}` }),
+            el('p', {
+              class: 'list-item__meta',
+              text: 'Établissement de la zone de desserte publiée par le rectorat de l’académie de Versailles',
+            }),
+          ]),
+        ]),
+      );
+    }
+  });
+  cell.append(group);
   return cell;
 }
 
@@ -521,6 +577,19 @@ async function renderResults(address, schools, sector) {
       lyceeResult = null; // repli : notice académique classique
     }
   }
+
+  /* Zones de desserte de l'académie de Versailles (78/91/92/95) :
+   * documents officiels SAIO extraits localement — décision seulement
+   * si le jeu de données du département est présent. */
+  let zoneDesserte = null;
+  if (!lyceeResult?.disponible) {
+    try {
+      zoneDesserte = await zoneDessertePourAdresse(address);
+    } catch {
+      zoneDesserte = null;
+    }
+  }
+  state.zoneDesserte = zoneDesserte;
 
   /* Affichage en deux temps : d'abord ce qui est confirmé par la carte
    * scolaire officielle, puis tout ce qui reste à confirmer ou que l'on
@@ -750,7 +819,9 @@ async function renderResults(address, schools, sector) {
   /* --- Lycées ------------------------------------------------------ */
   if (lycees.length) {
     const block = el('section', { class: 'result-group' });
-    const lyceeConfirme = lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous');
+    const lyceeConfirme =
+      (lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous')) ||
+      (zoneDesserte && zoneDesserte.status === 'confirmed');
     if (!lyceeConfirme) {
       const outil = outilLyceePourDepartement(address.depcode);
       block.append(
@@ -781,6 +852,9 @@ async function renderResults(address, schools, sector) {
     if (lyceeResult && lyceeResult.disponible) {
       block.append(buildLyceeSectorResult(lyceeResult, lycees));
     }
+    if (zoneDesserte?.disponible) {
+      block.append(buildZoneDesserteResult(zoneDesserte, lycees));
+    }
     const group = el('div');
     group.append(groupHeader('Lycées de la commune', lycees.length));
     const visibles = lycees.slice(0, PREVIEW_COUNT);
@@ -803,7 +877,10 @@ async function renderResults(address, schools, sector) {
       );
     }
     block.append(group);
-    if (lyceeResult && lyceeResult.status === 'confirmed') {
+    if (
+      (lyceeResult && lyceeResult.status === 'confirmed') ||
+      (zoneDesserte && zoneDesserte.status === 'confirmed')
+    ) {
       knownWrap.append(block);
       knownCount += 1;
     } else {
@@ -853,6 +930,12 @@ function renderSources(address, schools, sectorRecords) {
   if (state.parisSecteurs) {
     entries.push(
       `${SOURCES.secteursScolairesParis.name} (${SOURCES.secteursScolairesParis.provider})${state.parisAnnee ? ` — année scolaire ${state.parisAnnee}` : ''}. Licence : ${SOURCES.secteursScolairesParis.licence}. Consultée le ${date}.`,
+    );
+  }
+  if (state.zoneDesserte?.disponible) {
+    const m = state.zoneDesserte.meta || {};
+    entries.push(
+      `${SOURCES.zonesDesserteVersailles.name} — département ${m.departement || '?'}${m.rentree ? `, rentrée ${m.rentree}` : ''}${m.genere ? `, document généré le ${m.genere}` : ''}. ${SOURCES.zonesDesserteVersailles.licence}. Consultée le ${date}.`,
     );
   }
   const box = sourceNote(entries);

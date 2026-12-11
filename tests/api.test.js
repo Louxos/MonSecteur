@@ -22,6 +22,12 @@ import {
   isParis,
 } from '../assets/js/paris.js';
 import { outilLyceePourDepartement, OUTILS_LYCEE_IDF } from '../assets/js/lycee.js';
+import {
+  ZONES_DESERTE_DEPARTEMENTS,
+  cleZone,
+  splitVoie,
+  matchZoneDesserte,
+} from '../assets/js/versailles.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -258,6 +264,43 @@ test('isParis : commune de Paris uniquement (code INSEE 75056)', () => {
   assert.equal(isParis({ citycode: '75056' }), true);
   assert.equal(isParis({ citycode: '77447' }), false);
   assert.equal(isParis({}), false);
+});
+
+test('zones de desserte Versailles : décision exacte voie puis commune à règle unique', () => {
+  const data = {
+    meta: { departement: '92', rentree: '2025', genere: '09/08/2025' },
+    parVoie: {
+      'ANTONY||A RIOU (RUELLE)': [
+        { nom: 'DESCARTES', ville: 'Antony', principal: true },
+        { nom: 'JEAN JAURES', ville: 'Châtenay-Malabry', principal: false },
+      ],
+      'ANTONY||A RIOU': [
+        { nom: 'DESCARTES', ville: 'Antony', principal: true },
+        { nom: 'JEAN JAURES', ville: 'Châtenay-Malabry', principal: false },
+      ],
+      'ANTONY||AROUET (AVENUE)': [{ nom: 'LAKANAL', ville: 'Sceaux', principal: true }],
+    },
+    parCommune: { CHATILLON: [{ nom: 'DESCARTES', ville: 'Antony', principal: null }] },
+  };
+  const voie = matchZoneDesserte(data, 'Antony', 'Ruelle A Riou');
+  assert.equal(voie.length, 2);
+  assert.equal(voie[0].nom, 'DESCARTES');
+  const bare = matchZoneDesserte(data, 'Antony', 'A Riou');
+  assert.equal(bare.length, 2);
+  assert.equal(matchZoneDesserte(data, 'Antony', 'Avenue Arouet')[0].nom, 'LAKANAL');
+  assert.equal(matchZoneDesserte(data, 'Antony', 'Rue Inconnue'), null);
+  const commune = matchZoneDesserte(data, 'Châtillon', '');
+  assert.equal(commune[0].nom, 'DESCARTES');
+  assert.equal(matchZoneDesserte(data, 'Commune absente', 'Rue de Paris'), null);
+  assert.equal(matchZoneDesserte(null, 'Antony', ''), null);
+});
+
+test('normalisation des clés et des voies (zones de desserte)', () => {
+  assert.equal(cleZone('Le Pré-Saint-Gervais'), 'LE PRE-SAINT-GERVAIS');
+  assert.deepEqual(splitVoie('rue Charles Péguy'), { type: 'RUE', nom: 'CHARLES PEGUY' });
+  assert.deepEqual(splitVoie('A Riou'), { type: '', nom: 'A RIOU' });
+  assert.deepEqual(splitVoie(''), { type: '', nom: '' });
+  assert.deepEqual([...ZONES_DESERTE_DEPARTEMENTS].sort(), ['78', '91', '92', '95']);
 });
 
 test('outils officiels « lycée de secteur » d\'Île-de-France par département', () => {

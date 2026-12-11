@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.8.4',
+  version: '0.8.5',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',
@@ -69,6 +69,17 @@ export const SOURCES = {
     licence: 'Open Database License (ODbL)',
     coverage: 'Paris uniquement — périmètres géographiques officiels par année scolaire',
     frequency: 'Annuelle, à la rentrée scolaire',
+  },
+  zonesDesserteVersailles: {
+    id: 'zonesDesserteVersailles',
+    dataset: 'lycee-de-secteur-{dep}',
+    name: 'Zones de desserte des lycées publics — académie de Versailles',
+    provider: 'SAIO — Rectorat de l’académie de Versailles',
+    url: 'https://bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html',
+    api: 'https://bv.ac-versailles.fr/rechetab/',
+    licence: 'Document administratif — article L321-2 du CRPA (source et date indiquées, contenu non altéré)',
+    coverage: 'Départements 78, 91, 92 et 95 — zones de desserte des lycées voie par voie',
+    frequency: 'À chaque rentrée scolaire',
   },
   osm: {
     id: 'osm',
