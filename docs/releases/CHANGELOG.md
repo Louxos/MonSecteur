@@ -20,6 +20,16 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.8.1] — 2026-12-10
+
+### Ajouté
+
+- **Outils officiels « lycée de secteur » d'Île-de-France** (hors Paris) : sur la page des résultats et sur la fiche d'un lycée, lien direct vers l'outil officiel du département — recherche par ville de l'académie de Versailles (78, 91, 92, 95), application interactive de la DSDEN de Seine-Saint-Denis (93), sectorisations publiées des DSDEN 77 (Seine-et-Marne) et 94 (Val-de-Marne). Ces documents n'ont pas de licence de réutilisation ouverte : ils sont liés, jamais extraits.
+
+### Modifié
+
+- **Révélation au défilement nettement plus réactive** : déclenchement dès l'approche du bloc (zone de détection étendue de 25 % sous le bord de l'écran, seuil quasi nul), transition raccourcie (0,38 s) et cascade resserrée (35 ms) — l'apparition accompagne le défilement au lieu de le suivre avec du retard.
+
 ## [0.8.0] — 2026-12-10
 
 ### Ajouté
@@ -154,7 +164,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Louxos/MonSecteur/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Louxos/MonSecteur/compare/v0.5.0...v0.6.0

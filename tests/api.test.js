@@ -21,6 +21,7 @@ import {
   matchEcoleCard,
   isParis,
 } from '../assets/js/paris.js';
+import { outilLyceePourDepartement, OUTILS_LYCEE_IDF } from '../assets/js/lycee.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -257,6 +258,19 @@ test('isParis : commune de Paris uniquement (code INSEE 75056)', () => {
   assert.equal(isParis({ citycode: '75056' }), true);
   assert.equal(isParis({ citycode: '77447' }), false);
   assert.equal(isParis({}), false);
+});
+
+test('outils officiels « lycée de secteur » d\'Île-de-France par département', () => {
+  assert.ok(outilLyceePourDepartement('77').url.includes('dsden77'), '77 → DSDEN 77');
+  assert.ok(outilLyceePourDepartement('93').url.includes('sectolycee'), '93 → application DSDEN 93');
+  assert.ok(outilLyceePourDepartement('94').url.includes('dsden94'), '94 → DSDEN 94');
+  for (const dep of ['78', '91', '92', '95']) {
+    assert.ok(outilLyceePourDepartement(dep).url.includes('ac-versailles'), `${dep} → académie de Versailles`);
+  }
+  assert.equal(outilLyceePourDepartement('75'), null, 'Paris : Affelnet, pas d\'outil à lier');
+  assert.equal(outilLyceePourDepartement('13'), null, 'Hors IDF : pas d\'outil');
+  assert.equal(outilLyceePourDepartement('7'), outilLyceePourDepartement('07'), 'padding 1 chiffre');
+  assert.equal(Object.keys(OUTILS_LYCEE_IDF).length, 7);
 });
 
 test('localSectorSearchUrl pointe vers la recherche officielle data.gouv', () => {

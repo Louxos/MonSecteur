@@ -20,6 +20,49 @@ import { matchSector } from './sector.js';
 
 export { isOccitanieDepartement };
 
+/**
+ * Outils officiels « lycée de secteur » publiés par les départements et
+ * académies d'Île-de-France (hors Paris, géré par Affelnet) : recherches
+ * interactives ou sectorisations rue par rue. On y renvoie — on n'extrait
+ * rien de ces documents, publiés sans licence de réutilisation ouverte.
+ */
+export const OUTILS_LYCEE_IDF = {
+  '77': {
+    url: 'https://www.dsden77.ac-creteil.fr/spip.php?article1162',
+    label: 'Sectorisation des lycées de Seine-et-Marne (DSDEN 77)',
+  },
+  '93': {
+    url: 'http://www.dsden93.ac-creteil.fr/sectolycee/',
+    label: 'Application « Lycée de secteur » (DSDEN 93)',
+  },
+  '94': {
+    url: 'https://www.dsden94.ac-creteil.fr/spip.php?article5005',
+    label: 'Sectorisation des lycées du Val-de-Marne (DSDEN 94)',
+  },
+  '78': {
+    url: 'https://bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html',
+    label: 'Recherche « Lycées de secteur » (académie de Versailles)',
+  },
+  '91': {
+    url: 'https://bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html',
+    label: 'Recherche « Lycées de secteur » (académie de Versailles)',
+  },
+  '92': {
+    url: 'https://bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html',
+    label: 'Recherche « Lycées de secteur » (académie de Versailles)',
+  },
+  '95': {
+    url: 'https://bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html',
+    label: 'Recherche « Lycées de secteur » (académie de Versailles)',
+  },
+};
+
+/** Outil officiel de lycée de secteur pour un département IDF (ou null). */
+export function outilLyceePourDepartement(depcode) {
+  const code = normaliseDepartement(depcode);
+  return OUTILS_LYCEE_IDF[code] || null;
+}
+
 /** Normalise un code département (« 9 » → « 09 », « 2A » tel quel). */
 export function normaliseDepartement(depcode) {
   if (!depcode) return '';

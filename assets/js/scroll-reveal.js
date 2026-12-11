@@ -29,7 +29,7 @@ const SELECTOR = [
   '.stack > *',
 ].join(', ');
 
-const MAX_STAGGER = 6; // décalage appliqué aux 6 premiers blocs d'un lot
+const MAX_STAGGER = 4; // décalage appliqué aux 4 premiers blocs d'un lot
 
 let observer = null;
 
@@ -37,7 +37,7 @@ function prepare(node, index) {
   if (node.classList.contains('reveal') || node.classList.contains('rise')) return;
   node.classList.add('reveal');
   if (index > 0) {
-    node.style.transitionDelay = `${Math.min(index * 55, MAX_STAGGER * 55)}ms`;
+    node.style.transitionDelay = `${Math.min(index * 35, MAX_STAGGER * 35)}ms`;
   }
   observer.observe(node);
 }
@@ -63,7 +63,10 @@ export function initScrollReveal() {
         observer.unobserve(entry.target);
       });
     },
-    { threshold: 0.08, rootMargin: '0px 0px -5% 0px' },
+    // Déclenchement dès l'approche : la zone de détection s'étend 25 %
+    // sous le bas de l'écran, seuil quasi nul — l'apparition accompagne
+    // le défilement au lieu de le suivre avec du retard.
+    { threshold: 0.01, rootMargin: '0px 0px 25% 0px' },
   );
 
   scan(document.body);

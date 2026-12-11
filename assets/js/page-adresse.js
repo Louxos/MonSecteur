@@ -13,7 +13,12 @@ import {
   sectorRecordsForCommune,
   searchLocalSectorDatasets,
 } from './api.js';
-import { isOccitanieDepartement, normaliseDepartement, secteurLyceePourAdresse } from './lycee.js';
+import {
+  isOccitanieDepartement,
+  normaliseDepartement,
+  outilLyceePourDepartement,
+  secteurLyceePourAdresse,
+} from './lycee.js';
 import {
   isParis,
   matchEcoleCard,
@@ -755,6 +760,20 @@ async function renderResults(address, schools, sector) {
               "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Exception : la région académique Occitanie publie sa carte scolaire des lycées — si votre adresse y est couverte, le lycée de secteur s’affiche automatiquement." },
         ),
       );
+      const outil = outilLyceePourDepartement(address.depcode);
+      if (outil) {
+        block.append(
+          el('p', { style: 'margin-top:-.2rem' }, [
+            el('a', {
+              class: 'chip',
+              href: outil.url,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              html: `${icons.external}<span>${outil.label}</span>`,
+            }),
+          ]),
+        );
+      }
     }
     if (lyceeResult && lyceeResult.disponible) {
       block.append(buildLyceeSectorResult(lyceeResult, lycees));

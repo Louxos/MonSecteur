@@ -9,7 +9,12 @@
 import { schoolByUai, sectorRecordsForCollege, searchLocalSectorDatasets } from './api.js';
 import { groupRecordsByStreet, describeRecord } from './sector.js';
 import { traceSectorStreets } from './sector-trace.js';
-import { isOccitanieDepartement, normaliseDepartement, secteurLyceeParUai } from './lycee.js';
+import {
+  isOccitanieDepartement,
+  normaliseDepartement,
+  outilLyceePourDepartement,
+  secteurLyceeParUai,
+} from './lycee.js';
 import { createMap, popupContent } from './map.js';
 import { LEVELS, SOURCES } from './config.js';
 import { el, escapeHtml, toast, errorState, icons } from './ui.js';
@@ -222,6 +227,18 @@ function render(container, school) {
         html: `${icons.external}<span>Service en ligne « Affectation » (Éduconnect)</span>`,
       }),
     );
+    const outil = outilLyceePourDepartement(school.codeDepartement);
+    if (outil) {
+      sectorContent.append(
+        el('a', {
+          class: 'chip',
+          href: outil.url,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          html: `${icons.external}<span>${outil.label}</span>`,
+        }),
+      );
+    }
     if (school.academie) {
       sectorContent.append(
         el('p', {
