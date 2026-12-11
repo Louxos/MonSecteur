@@ -760,6 +760,7 @@ code {
 .map__dot--sector { background: var(--green); }
 .map__dot--shared { background: var(--amber); }
 .map__dot--other { background: var(--navy-600); }
+.map__dot--polygon { background: transparent; border: 2px solid var(--red); }
 .map__tilewarn { color: var(--amber); font-size: 0.8rem; }
 
 .leaflet-container { font-family: var(--font-sans); background: #e8e6e1; }

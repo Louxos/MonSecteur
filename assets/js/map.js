@@ -113,6 +113,24 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     return marker;
   }
 
+  /**
+   * Périmètres géographiques officiels (anneaux GeoJSON [lon, lat]).
+   * Utilisé pour la carte scolaire publiée par la région académique
+   * Occitanie (secteur de lycée réel, non indicatif).
+   */
+  function addPolygons(rings = []) {
+    if (!Array.isArray(rings)) return;
+    rings.forEach((ring) => {
+      if (!Array.isArray(ring) || ring.length < 3) return;
+      window.L
+        .polygon(
+          ring.map(([lon, lat]) => [lat, lon]),
+          { color: '#c8102e', weight: 2, fillOpacity: 0.1, dashArray: '5 6' },
+        )
+        .addTo(layers);
+    });
+  }
+
   function addPolyline(points, { color = '#c8102e', weight = 3, opacity = 0.8, dashArray = '6 6' } = {}) {
     const valid = points.filter((p) => p && typeof p.lat === 'number' && typeof p.lon === 'number');
     if (valid.length < 2) return null;
@@ -149,7 +167,7 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     markers.length = 0;
   }
 
-  return { map, addMarker, addPolyline, fitTo, setCenter, invalidateSize, reset, layers };
+  return { map, addMarker, addPolyline, addPolygons, fitTo, setCenter, invalidateSize, reset, layers };
 }
 
 /** Contenu HTML d'une fenêtre d'information. */

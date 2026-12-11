@@ -88,6 +88,7 @@ Chaque résultat affiche ses **sources** et la **date de consultation**.
 
 **Limites connues des données :**
 
+- La région académique Occitanie publie la carte scolaire **des collèges ET des lycées publics** de ses 13 départements (licence ouverte) : le lycée de secteur y est confirmé comme le collège, avec le périmètre officiel tracé sur la carte. Ailleurs, la référence reste l'académie ou la DSDEN.
 - La carte scolaire nationale couvre **95 départements sur 101** pour l'année en
   cours (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique
   et Mayotte n'ont pas transmis leur carte) ; le service l'indique explicitement
@@ -158,7 +159,7 @@ Prérequis : Node.js ≥ 20, Python 3 (uniquement pour régénérer le logo).
 ```bash
 npm install            # dépendances de développement (sharp, jsdom)
 npm run build          # pages + images (les pages générées sont committées)
-npm test               # 54 tests (moteur de secteur, API, stockage, DOM, site)
+npm test               # 67 tests (moteur de secteur, API, stockage, DOM, site)
 npm run serve          # serveur local sur http://localhost:8080
 ```
 

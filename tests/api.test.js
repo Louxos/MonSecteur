@@ -9,6 +9,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { detectLevel, detectLevels, ApiError, odsUrl, schoolTypeFilter, odsPageUrl, filterSectorDatasets, localSectorSearchUrl } from '../assets/js/api.js';
+import { matchSector } from '../assets/js/sector.js';
+import { parseOccitanieCote, normaliseOccitanieRecords, isOccitanieDepartement } from '../assets/js/api.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -89,6 +91,88 @@ test('filterSectorDatasets ne garde que les jeux de sectorisation scolaire', () 
   assert.equal(kept[0].organisation, 'Mairie d\'Anglet');
   assert.equal(kept[0].certifie, true);
   assert.equal(kept[0].licence, 'lov2');
+});
+
+test('parseOccitanieCote décode les cotes de numéro publiées', () => {
+  assert.deepEqual(parseOccitanieCote('N° impairs, de  001 à 045'), { debut: 1, fin: 45, parite: 'I' });
+  assert.deepEqual(parseOccitanieCote('N° pairs, de  002 à 100'), { debut: 2, fin: 100, parite: 'P' });
+  assert.deepEqual(parseOccitanieCote('Tous les N°, de  001 à 9999'), { debut: 1, fin: 9999, parite: null });
+  assert.deepEqual(parseOccitanieCote('N° 12'), { debut: 12, fin: 12, parite: null });
+  assert.equal(parseOccitanieCote(''), null);
+  assert.equal(parseOccitanieCote(null), null);
+});
+
+test('isOccitanieDepartement reconnaît les 13 départements publiés uniquement', () => {
+  assert.equal(isOccitanieDepartement('9'), true);
+  assert.equal(isOccitanieDepartement('31'), true);
+  assert.equal(isOccitanieDepartement('81'), true);
+  assert.equal(isOccitanieDepartement('66'), true);
+  assert.equal(isOccitanieDepartement('75'), false);
+  assert.equal(isOccitanieDepartement('2A'), false);
+  assert.equal(isOccitanieDepartement(''), false);
+});
+
+test('normaliseOccitanieRecords traduit vers la forme nationale et déplie les secteurs partagés', () => {
+  const rows = [
+    {
+      __id: 'rec1',
+      type_et_libelle: 'AVENUE DE LA COUPE',
+      numero_voie_et_cote: 'Tous les N°, de  001 à 9999',
+      parite: 'PI',
+      no_de_voie_debut: '1',
+      no_de_voie_fin: '9999',
+      code_rne: ['0110022P'],
+      appellation_officielle: 'Lycée Docteur Lacroix',
+    },
+    {
+      __id: 'rec2',
+      type_et_libelle: 'AVENUE JEAN JAURES',
+      numero_voie_et_cote: 'N° pairs, de  002 à 100',
+      code_rne: '0311334G,0311335H',
+    },
+  ];
+  const records = normaliseOccitanieRecords(rows);
+  assert.equal(records.length, 3); // rec1 : 1 RNE ; rec2 : 2 RNE dépliés
+  assert.equal(records[0].code_rne, '0110022P');
+  assert.equal(records[0].n_de_voie_debut, '1'); // champs structurés prioritaires
+  assert.equal(records[0].parite, null); // PI = les deux côtés → pas de filtre
+  const pairs = records.filter((r) => r.__id === 'rec2');
+  assert.deepEqual(pairs.map((r) => r.code_rne), ['0311334G', '0311335H']);
+  assert.equal(pairs[0].n_de_voie_debut, 2); // repli sur la cote texte
+  assert.equal(pairs[0].parite, 'P');
+});
+
+test('le matcher national trouve le lycée de secteur Occitanie (bout en bout)', () => {
+  const rows = [
+    {
+      __id: 'rec1',
+      type_et_libelle: 'AVENUE DE LA COUPE',
+      numero_voie_et_cote: 'Tous les N°, de  001 à 9999',
+      code_rne: ['0110022P'],
+      appellation_officielle: 'Lycée général et technologique Docteur Lacroix',
+    },
+    {
+      __id: 'rec2',
+      type_et_libelle: 'AVENUE DE LA COUPE',
+      numero_voie_et_cote: 'N° pairs, de  002 à 100',
+      code_rne: ['0110023Q'],
+      appellation_officielle: 'Autre lycée',
+    },
+  ];
+  // numéro pair : les deux secteurs se partagent la voie → choix, pas certitude
+  const shared = matchSector(normaliseOccitanieRecords(rows), {
+    street: 'avenue de la coupe',
+    housenumber: '12',
+  });
+  assert.equal(shared.status, 'ambiguous');
+  assert.deepEqual(shared.rnne, ['0110022P', '0110023Q']);
+  // numéro impair : un seul secteur correspond → confirmé
+  const unique = matchSector(normaliseOccitanieRecords([rows[0]]), {
+    street: 'avenue de la coupe',
+    housenumber: '11',
+  });
+  assert.equal(unique.status, 'confirmed');
+  assert.deepEqual(unique.rnne, ['0110022P']);
 });
 
 test('localSectorSearchUrl pointe vers la recherche officielle data.gouv', () => {

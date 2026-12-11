@@ -9,6 +9,7 @@
 import { schoolByUai, sectorRecordsForCollege, searchLocalSectorDatasets } from './api.js';
 import { groupRecordsByStreet, describeRecord } from './sector.js';
 import { traceSectorStreets } from './sector-trace.js';
+import { isOccitanieDepartement, normaliseDepartement, secteurLyceeParUai } from './lycee.js';
 import { createMap, popupContent } from './map.js';
 import { LEVELS, SOURCES } from './config.js';
 import { el, escapeHtml, toast, errorState, icons } from './ui.js';
@@ -230,6 +231,9 @@ function render(container, school) {
         }),
       );
     }
+    if (isOccitanieDepartement(normaliseDepartement(school.codeDepartement))) {
+      sectorContent.append(buildOccitanieSectorFiche(school));
+    }
   } else {
     sectorContent.append(
       noticeBox(
@@ -418,6 +422,62 @@ function buildLocalData(commune) {
     }
   });
   return box;
+}
+
+/**
+ * Fiche lycée en Occitanie : la carte scolaire publiée (Licence Ouverte)
+ * décrit le secteur voie par voie et fournit le périmètre géographique —
+ * on le trace sur la carte de la fiche au lieu de renvoyer vers l'académie.
+ */
+function buildOccitanieSectorFiche(school) {
+  const cell = el('div', { class: 'local-data' }, [
+    el('p', { class: 'local-data__title', text: 'Sectorisation publiée' }),
+    el('div', { class: 'local-data__body' }, [
+      el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+      el('span', { class: 'small muted', text: 'Recherche du périmètre officiel du secteur…' }),
+    ]),
+  ]);
+  secteurLyceeParUai(school.uai).then((result) => {
+    const body = cell.querySelector('.local-data__body');
+    body.replaceChildren();
+    if (!result.disponible) {
+      body.append(
+        el('p', {
+          class: 'small muted',
+          text: "Ce lycée n'apparaît pas dans la carte scolaire publiée de la région académique.",
+        }),
+      );
+      return;
+    }
+    if (result.shapes?.length && map?.addPolygons) {
+      map.addPolygons(result.shapes);
+      const points = [{ lat: school.lat, lon: school.lon }];
+      result.shapes.slice(0, 1).forEach((ring) => {
+        for (let i = 0; i < ring.length; i += 12) {
+          const [lon, lat] = ring[i];
+          points.push({ lat, lon });
+        }
+      });
+      map.invalidateSize();
+      map.fitTo(points, { padding: 36, maxZoom: 14 });
+      body.append(
+        el('p', {
+          class: 'small',
+          text: `Périmètre officiel du secteur tracé sur la carte — ${result.voies} voie(s) de la carte scolaire (rentrée 2026, Licence Ouverte 2.0).`,
+        }),
+      );
+    } else {
+      body.append(
+        el('p', {
+          class: 'small muted',
+          text: `La carte scolaire publiée décrit ${result.voies} voie(s) pour ce lycée ; aucun périmètre géographique exploitable n'y est associé.`,
+        }),
+      );
+    }
+  }).catch(() => {
+    /* sans périmètre, la fiche reste utilisable */
+  });
+  return cell;
 }
 
 async function traceSector(groups, school, button) {

@@ -20,6 +20,20 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.7.0] — 2026-12-10
+
+### Ajouté
+
+- **Sectorisation officielle des lycées — région académique Occitanie** : la plateforme officielle `data.occitanie.education.gouv.fr` publie (Licence Ouverte 2.0) la carte scolaire **des collèges ET des lycées publics** de ses 13 départements (09, 11, 12, 30, 31, 32, 34, 46, 48, 65, 66, 81, 82), agrégée des fichiers départementaux utilisés par les DSDEN pour l'affectation automatique.
+  - Sur la **page d'adresse** : pour ces départements, le **lycée de secteur est désormais confirmé** (ou « secteur partagé » s'il y a choix) à partir de la voie, du numéro et de la parité — placé dans « Ce que l'on sait » quand il est confirmé ; ailleurs, la notice académique reste affichée sans rien inventer.
+  - **Périmètre officiel tracé sur la carte** : le polygone réel du secteur (geo_shape publié) est dessiné au lieu d'un simple tracé indicatif ; nouvelle entrée de légende « Périmètre officiel du secteur de lycée ».
+  - Sur la **fiche d'un lycée occitan** : le périmètre officiel de son secteur est tracé sur la carte de la fiche, avec le nombre de voies publiées.
+  - Nouveau module métier `lycee.js`, client API Occitanie dans `api.js` (pagination, champs structurés, dépliage des secteurs partagés, `geo_shape`), source documentée dans les sources affichées.
+
+### Modifié
+
+- Les secteurs multi-lycées publiés (choix entre plusieurs lycées) sont présentés comme « à confirmer » — jamais comme une certitude, conformément à la règle du projet.
+
 ## [0.6.0] — 2026-12-10
 
 ### Ajouté
@@ -124,7 +138,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Louxos/MonSecteur/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Louxos/MonSecteur/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Louxos/MonSecteur/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Louxos/MonSecteur/compare/v0.3.0...v0.4.0

@@ -13,6 +13,7 @@ import {
   sectorRecordsForCommune,
   searchLocalSectorDatasets,
 } from './api.js';
+import { isOccitanieDepartement, normaliseDepartement, secteurLyceePourAdresse } from './lycee.js';
 import { traceSectorStreets } from './sector-trace.js';
 import { matchSector, describeRecord } from './sector.js';
 import { createAddressAutocomplete } from './autocomplete.js';
@@ -208,7 +209,7 @@ async function runSearch(address) {
     state.schools = schools;
     state.sector = matchSector(sectorRecords, address);
     renderSummary(address);
-    renderResults(address, schools, state.sector);
+    await renderResults(address, schools, state.sector);
     renderMap(address, schools, state.sector);
     renderSources(address, schools, sectorRecords);
     pushHistorique({
@@ -228,6 +229,70 @@ async function runSearch(address) {
       }),
     );
   }
+}
+
+/**
+ * Bloc « lycée de secteur » d'après la carte scolaire publiée par la
+ * région académique Occitanie (Licence Ouverte) : confirmation, secteur
+ * partagé ou voie non décrite — et périmètres officiels sur la carte.
+ */
+function buildLyceeSectorResult(result, lycees) {
+  const cell = el('div');
+  const date = new Date().toLocaleDateString('fr-FR');
+  const source =
+    'Source : « Carte scolaire des collèges, lycées publics de la région Occitanie — Rentrée 2026 » ' +
+    '(région académique Occitanie, data.occitanie.education.gouv.fr, Licence Ouverte 2.0), consultée le ' +
+    date + '. Les périmètres tracés sur la carte suivent la donnée officielle publiée.';
+  if (result.status === 'confirmed' || result.status === 'ambiguous') {
+    const confirmed = result.status === 'confirmed';
+    cell.append(
+      confidenceBlock(confirmed ? 'confirmed' : 'partial', {
+        title: confirmed ? 'Lycée de secteur confirmé' : 'Secteur partagé entre plusieurs lycées',
+        message: confirmed
+          ? `Votre adresse est rattachée à « ${result.lycees[0].nom} » par la carte scolaire officielle publiée.`
+          : 'Plusieurs lycées se partagent le secteur de votre adresse (secteur multi-lycées) : à confirmer.',
+        details: source,
+      }),
+    );
+    const schoolsByUai = new Map(lycees.map((s) => [s.uai, s]));
+    const group = el('div');
+    group.append(groupHeader('Lycée de secteur', result.rnne.length));
+    result.rnne.forEach((uai) => {
+      const school = schoolsByUai.get(uai);
+      if (school) {
+        group.append(
+          schoolCard(school, {
+            role: 'sector',
+            badge: confirmed ? 'Secteur de rattachement' : 'Secteur partagé — à confirmer',
+          }),
+        );
+      } else {
+        group.append(
+          el('div', { class: 'list-item' }, [
+            el('div', { class: 'list-item__body' }, [
+              el('p', { class: 'list-item__title', text: `Lycée (code UAI ${uai})` }),
+              el('p', {
+                class: 'list-item__meta',
+                text: "Cet établissement n'apparaît pas dans l'Annuaire de l'Éducation nationale.",
+              }),
+            ]),
+          ]),
+        );
+      }
+    });
+    cell.append(group);
+  } else if (result.status === 'not_found') {
+    cell.append(
+      noticeBox(
+        "La carte scolaire des lycées publiée pour votre département ne décrit pas cette voie (ou aucun numéro ne correspond). Contactez la DSDEN en cas de doute.",
+        { variant: 'warn', title: 'Lycée de secteur : voie non décrite dans la donnée publiée' },
+      ),
+    );
+  }
+  if (result.shapes?.length && state.map?.addPolygons) {
+    state.map.addPolygons(result.shapes);
+  }
+  return cell;
 }
 
 /**
@@ -352,9 +417,20 @@ function sectionHead(title, subtitle) {
   return head;
 }
 
-function renderResults(address, schools, sector) {
+async function renderResults(address, schools, sector) {
   const container = el('div');
   const schoolsByUai = new Map(schools.map((s) => [s.uai, s]));
+
+  /* Lycées : quand la région académique publie la carte scolaire
+   * (Occitanie), le lycée de secteur peut être confirmé comme le collège. */
+  let lyceeResult = null;
+  if (isOccitanieDepartement(normaliseDepartement(address.depcode))) {
+    try {
+      lyceeResult = await secteurLyceePourAdresse(address);
+    } catch {
+      lyceeResult = null; // repli : notice académique classique
+    }
+  }
 
   /* Affichage en deux temps : d'abord ce qui est confirmé par la carte
    * scolaire officielle, puis tout ce qui reste à confirmer ou que l'on
@@ -546,14 +622,20 @@ function renderResults(address, schools, sector) {
   /* --- Lycées ------------------------------------------------------ */
   if (lycees.length) {
     const block = el('section', { class: 'result-group' });
-    block.append(
-      noticeBox(
-        "Lycée de secteur : selon votre académie — renseignez-vous auprès d’elle.",
-        { variant: 'info', title: 'À noter',
-          details:
-            "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Ces zones ne sont pas publiées dans un référentiel national exploitable." },
-      ),
-    );
+    const lyceeConfirme = lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous');
+    if (!lyceeConfirme) {
+      block.append(
+        noticeBox(
+          "Lycée de secteur : selon votre académie — renseignez-vous auprès d’elle.",
+          { variant: 'info', title: 'À noter',
+            details:
+              "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Exception : la région académique Occitanie publie sa carte scolaire des lycées — si votre adresse y est couverte, le lycée de secteur s’affiche automatiquement." },
+        ),
+      );
+    }
+    if (lyceeResult && lyceeResult.disponible) {
+      block.append(buildLyceeSectorResult(lyceeResult, lycees));
+    }
     const group = el('div');
     group.append(groupHeader('Lycées de la commune', lycees.length));
     const visibles = lycees.slice(0, PREVIEW_COUNT);
@@ -576,7 +658,11 @@ function renderResults(address, schools, sector) {
       );
     }
     block.append(group);
-    restWrap.append(block);
+    if (lyceeResult && lyceeResult.status === 'confirmed') {
+      knownWrap.append(block);
+    } else {
+      restWrap.append(block);
+    }
   }
 
   if (!maternelle.length && !elementaire.length && !lycees.length) {
@@ -592,13 +678,6 @@ function renderResults(address, schools, sector) {
   if (restWrap.childElementCount >= 2) container.append(restWrap);
 
   dom.list.replaceChildren(container);
-}
-
-function normaliseDepartement(depcode) {
-  if (!depcode) return '';
-  const code = String(depcode).trim().toUpperCase();
-  if (/^\d$/.test(code)) return `0${code}`;
-  return code;
 }
 
 function renderSources(address, schools, sectorRecords) {
@@ -646,6 +725,10 @@ function renderMap(address, schools, sector) {
           el('span', {}, [
             el('span', { class: 'map__dot map__dot--shared' }),
             document.createTextNode('Secteur partagé — à confirmer'),
+          ]),
+          el('span', {}, [
+            el('span', { class: 'map__dot map__dot--polygon' }),
+            document.createTextNode('Périmètre officiel du secteur de lycée'),
           ]),
           el('span', {}, [
             el('span', { class: 'map__dot map__dot--other' }),

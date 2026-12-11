@@ -123,10 +123,10 @@ function normaliseFeature(feature) {
 /* Éducation nationale — API OpenDataSoft v2.1                          */
 /* ------------------------------------------------------------------ */
 
-function odsUrl(dataset, params) {
-  const url = new URL(
-    `https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/${dataset}/records`,
-  );
+const ODS_EDUCATION_HOST = 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/';
+
+function odsUrl(dataset, params, host = ODS_EDUCATION_HOST) {
+  const url = new URL(`${host}${dataset}/records`);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') {
       url.searchParams.set(key, String(value));
@@ -147,20 +147,20 @@ const ODS_PAGE_SIZE = 100;
 const ODS_MAX_RECORDS = 10000;
 
 /** URL d'une page de résultats (exporté pour les tests). */
-export function odsPageUrl(dataset, params, offset = 0, pageSize = ODS_PAGE_SIZE) {
-  return odsUrl(dataset, { ...params, limit: pageSize, offset });
+export function odsPageUrl(dataset, params, offset = 0, pageSize = ODS_PAGE_SIZE, host) {
+  return odsUrl(dataset, { ...params, limit: pageSize, offset }, host);
 }
 
 /**
  * Récupère tous les résultats d'une requête ODS en paginant.
  * S'arrête quand `total_count` est atteint, au plafond `cap`, ou sur erreur.
  */
-async function fetchOdsAll(dataset, params, { signal, cap = ODS_MAX_RECORDS } = {}) {
+async function fetchOdsAll(dataset, params, { signal, cap = ODS_MAX_RECORDS, host } = {}) {
   const rows = [];
   let offset = 0;
   let total = Infinity;
   while (offset < Math.min(total, cap)) {
-    const data = await fetchJSON(odsPageUrl(dataset, params, offset), { signal });
+    const data = await fetchJSON(odsPageUrl(dataset, params, offset, ODS_PAGE_SIZE, host), { signal });
     const page = data?.results || [];
     rows.push(...page);
     total = Number.isFinite(data?.total_count) ? data.total_count : rows.length;
@@ -323,6 +323,163 @@ export async function sectorRecordsForCollege(rne, { signal } = {}) {
     },
     { signal, cap: ODS_MAX_RECORDS },
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Occitanie — carte scolaire des collèges ET lycées publics             */
+/* (région académique Occitanie, data.occitanie.education.gouv.fr,       */
+/*  Licence Ouverte 2.0 — réutilisation légale)                          */
+/* ------------------------------------------------------------------ */
+
+const ODS_OCCITANIE_HOST = 'https://data.occitanie.education.gouv.fr/api/explore/v2.1/catalog/datasets/';
+export const OCCITANIE_DATASET = 'fr-en-occitanie-carte-scolaire-des-colleges-lycees-publics';
+
+/** Départements couverts par la carte scolaire publiée de la région académique. */
+export const OCCITANIE_DEPARTEMENTS = new Set(
+  ['09', '11', '12', '30', '31', '32', '34', '46', '48', '65', '66', '81', '82'],
+);
+
+/** Un département est-il couvert par la carte scolaire Occitanie ? */
+export function isOccitanieDepartement(code) {
+  const value = String(code || '').trim().toUpperCase();
+  const padded = /^\d$/.test(value) ? `0${value}` : value;
+  return OCCITANIE_DEPARTEMENTS.has(padded);
+}
+
+const OCCITANIE_FIELDS = [
+  '__id',
+  'type_et_libelle',
+  'lieu_dit',
+  'numero_voie_et_cote',
+  'parite',
+  'no_de_voie_debut',
+  'no_de_voie_fin',
+  'indice_de_repetition_debut',
+  'indice_de_repetition_fin',
+  'code_rne',
+  'appellation_officielle',
+  'code_departement',
+  'code_insee',
+  'libelle_commune',
+  'position',
+].join(',');
+
+/**
+ * Analyse la cote de numéro « N° impairs, de 001 à 045 » / « Tous les N°,
+ * de 001 à 9999 » / « N° 12 ». Renvoie null si le texte est vide ou
+ * illisible — dans ce cas les champs structurés font foi.
+ */
+export function parseOccitanieCote(cote) {
+  const text = String(cote || '').toLowerCase();
+  if (!text) return null;
+  let parite = null;
+  if (text.includes('impair')) parite = 'I';
+  else if (text.includes('pair')) parite = 'P';
+  const numbers = text.match(/\d+/g);
+  if (!numbers && !parite) return null;
+  const debut = numbers ? parseInt(numbers[0], 10) : null;
+  const fin = numbers && numbers.length > 1 ? parseInt(numbers[numbers.length - 1], 10) : debut;
+  return { debut, fin, parite };
+}
+
+/** Normalise une parité Occitanie vers la notation P/I du matcher national. */
+function normaliseParite(value) {
+  const text = String(value || '').toLowerCase();
+  if (!text) return null;
+  if (text === 'p') return 'P';
+  if (text === 'i') return 'I';
+  if (text === 'pi' || text === 'ip') return null; // les deux côtés
+  if (text.includes('impair')) return 'I';
+  if (text.includes('pair')) return 'P';
+  return null;
+}
+
+/**
+ * Traduit les enregistrements Occitanie vers la forme de la carte scolaire
+ * nationale (champs `n_de_voie_*`, `code_rne` unique) pour réutiliser le
+ * même appariement. Un secteur partagé (code_rne multi-valeurs) est déplié
+ * en un enregistrement par établissement.
+ */
+export function normaliseOccitanieRecords(rows) {
+  const out = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row) continue;
+    const cote = parseOccitanieCote(row.numero_voie_et_cote);
+    const base = {
+      __id: row.__id,
+      type_et_libelle: row.type_et_libelle || '',
+      lieu_dit: row.lieu_dit || '',
+      n_de_voie_debut: row.no_de_voie_debut ?? cote?.debut ?? null,
+      n_de_voie_fin: row.no_de_voie_fin ?? cote?.fin ?? null,
+      parite: normaliseParite(row.parite) || cote?.parite || null,
+      indice_de_repetition_debut: row.indice_de_repetition_debut,
+      indice_de_repetition_fin: row.indice_de_repetition_fin,
+      appellation_officielle: row.appellation_officielle || '',
+      position: row.position || null,
+    };
+    const rnes = (Array.isArray(row.code_rne) ? row.code_rne : String(row.code_rne || '').split(','))
+      .map((value) => String(value).trim())
+      .filter(Boolean);
+    if (!rnes.length) continue;
+    for (const rne of rnes) out.push({ ...base, code_rne: rne });
+  }
+  return out;
+}
+
+/** Records de la carte Occitanie (lycées publics) pour une commune. */
+export async function occitanieLyceeRecordsForCommune(communeCode, { signal } = {}) {
+  if (!communeCode) return [];
+  return fetchOdsAll(
+    OCCITANIE_DATASET,
+    {
+      where: `code_insee="${odsString(communeCode)}" and type_etablissement="LYCEE"`,
+      select: OCCITANIE_FIELDS,
+      order_by: 'type_et_libelle',
+    },
+    { signal, host: ODS_OCCITANIE_HOST },
+  );
+}
+
+/** Records de la carte Occitanie rattachés à un lycée (par numéro UAI/RNE). */
+export async function occitanieLyceeRecordsForUai(uai, { signal } = {}) {
+  if (!uai) return [];
+  return fetchOdsAll(
+    OCCITANIE_DATASET,
+    {
+      where: `type_etablissement="LYCEE" and code_rne="${odsString(uai)}"`,
+      select: OCCITANIE_FIELDS,
+      order_by: 'type_et_libelle',
+    },
+    { signal, host: ODS_OCCITANIE_HOST },
+  );
+}
+
+/**
+ * Périmètres géographiques (geo_shape) d'une liste d'enregistrements.
+ * Renvoie un tableau d'anneaux extérieurs [[lon, lat], …].
+ */
+export async function occitanieShapesForRecords(records, { signal, cap = 12 } = {}) {
+  const ids = [...new Set((records || []).map((r) => r.__id).filter(Boolean))].slice(0, cap);
+  if (!ids.length) return [];
+  const where = `__id in (${ids.map((id) => `"${odsString(id)}"`).join(', ')})`;
+  const url = odsUrl(
+    OCCITANIE_DATASET,
+    { where, select: '__id,geo_shape', limit: ids.length },
+    ODS_OCCITANIE_HOST,
+  );
+  const data = await fetchJSON(url, { signal });
+  const shapes = [];
+  for (const row of data?.results || []) {
+    const geometry = row?.geo_shape?.geometry || row?.geo_shape;
+    if (!geometry) continue;
+    const polygons =
+      geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates];
+    for (const polygon of polygons) {
+      const ring = polygon?.[0];
+      if (Array.isArray(ring) && ring.length >= 3) shapes.push(ring);
+    }
+  }
+  return shapes;
 }
 
 /* ------------------------------------------------------------------ */

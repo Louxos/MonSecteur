@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.6.0',
+  version: '0.7.0',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',
@@ -46,6 +46,17 @@ export const SOURCES = {
     api: 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-carte-scolaire-colleges-publics/records',
     licence: 'Licence Ouverte v2.0 (Etalab)',
     coverage: '95 départements sur 101 (année scolaire en cours)',
+    frequency: 'Annuelle, à la rentrée scolaire',
+  },
+  carteScolaireOccitanie: {
+    id: 'carteScolaireOccitanie',
+    dataset: 'fr-en-occitanie-carte-scolaire-des-colleges-lycees-publics',
+    name: 'Carte scolaire des collèges et lycées publics — région académique Occitanie',
+    provider: "Ministère de l'Éducation nationale — région académique Occitanie (agrégation des fichiers départementaux utilisés par les DSDEN)",
+    url: 'https://data.occitanie.education.gouv.fr/explore/dataset/fr-en-occitanie-carte-scolaire-des-colleges-lycees-publics/',
+    api: 'https://data.occitanie.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-occitanie-carte-scolaire-des-colleges-lycees-publics/records',
+    licence: 'Licence Ouverte 2.0 (Etalab)',
+    coverage: '13 départements : 09, 11, 12, 30, 31, 32, 34, 46, 48, 65, 66, 81, 82 — collèges et lycées publics, voie par voie (numéros et parité) avec périmètres géographiques',
     frequency: 'Annuelle, à la rentrée scolaire',
   },
   osm: {
