@@ -20,6 +20,18 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.8.3] — 2026-12-10
+
+### Corrigé
+
+- **Page de résultats** : la liste des sources énumérées sous « Ce que l'on sait » est retirée — le titre seul suffit, la provenance reste détaillée dans les « Sources d'information ».
+- **Carte** : retour au fond de carte **OpenStreetMap standard** seul (le style CARTO de la v0.8.2 était confondu avec un service demandant un compte/API — il n'en demande pas, mais on reste sur les serveurs OpenStreetMap officiels).
+- **Lycées — message clarifié** : quand le département publie sa sectorisation des lycées (Île-de-France hors Paris), la notice explique désormais que MonSecteur ne peut ni l'afficher ni l'exploiter automatiquement (pas de licence de réutilisation ouverte) et renvoie au lien officiel qui donne le lycée de secteur de la commune.
+
+### Politique de publication
+
+- **Les versions PATCH ne donnent plus lieu à une GitHub Release** (règle actualisée dans VERSIONING) : tag annoté + push, le déploiement Pages part du push. Les Releases des PATCH v0.8.1 et v0.8.2 sont supprimées — les tags restent dans l'historique SemVer.
+
 ## [0.8.2] — 2026-12-10
 
 ### Corrigé
@@ -170,7 +182,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.2...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/Louxos/MonSecteur/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Louxos/MonSecteur/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Louxos/MonSecteur/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Louxos/MonSecteur/compare/v0.7.0...v0.8.0

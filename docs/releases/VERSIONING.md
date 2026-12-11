@@ -48,7 +48,7 @@ Ne créez pas un tag ou une Release avant que le contenu correspondant soit fina
 4. Fusionner le travail approuvé dans la branche de publication.
 5. Créer et pousser le tag `vX.Y.Z` sur le commit validé.
 6. Pour toute MINOR ou MAJOR, créer la GitHub Release associée et y résumer nouveautés, corrections, compatibilité et migrations.
-7. Pour une PATCH, décider au cas par cas si une GitHub Release apporte une valeur aux utilisateurs.
+7. Une PATCH ne donne jamais lieu à une GitHub Release : tag annoté + push, le déploiement GitHub Pages part du push. La Release GitHub est réservée aux versions MINOR et MAJOR.
 8. Après publication, vérifier que les liens, artefacts et notes correspondent au tag — et que GitHub Pages sert bien la nouvelle version (footer du site et date de build).
 
 Cette procédure est un modèle : définissez les rôles, approbations et délais du projet avant le premier lancement.

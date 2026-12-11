@@ -10,41 +10,6 @@ const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Contributeurs OpenStreetMap</a>';
 
-/**
- * Fonds de carte, par ordre de préférence. Les serveurs bénévoles
- * OpenStreetMap appliquent une politique d'usage stricte et bloquent
- * (403) des sites entiers : en cas d'échec, on bascule automatiquement
- * vers le fournisseur suivant. Tous rendent des données OpenStreetMap
- * (ODbL) avec attribution.
- */
-const TILE_PROVIDERS = [
-  {
-    // Style clair adapté à l'identité du site ; usage web toléré avec attribution.
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
-    maxZoom: 20,
-    subdomains: 'abcd',
-  },
-  {
-    // Serveurs standard OSM (premier choix historique du projet).
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: TILE_ATTRIBUTION,
-    maxZoom: 19,
-    subdomains: 'abc',
-  },
-  {
-    // Serveur de l'association OpenStreetMap France.
-    url: 'https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-    attribution:
-      'donn&eacute;es &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, rendu <a href="https://www.openstreetmap.fr/" target="_blank" rel="noopener">OpenStreetMap France</a>',
-    maxZoom: 19,
-    subdomains: 'abc',
-  },
-];
-
-const TILE_ERROR_THRESHOLD = 3; // erreurs avant bascule vers le suivant
-
 export function leafletAvailable() {
   return typeof window.L !== 'undefined';
 }
@@ -82,46 +47,15 @@ export function createMap(container, { center = [46.6, 2.4], zoom = 12, scrollWh
     attributionControl: true,
   });
 
-  /* Fond de carte résilient : si un fournisseur échoue (bloc 403, panne),
-   * on bascule automatiquement vers le suivant ; le message d'avertissement
-   * n'est affiché qu'après épuisement de tous les fournisseurs. */
-  let tileLayer = null;
-  let tileProviderIndex = 0;
-  let tileErrors = 0;
-
-  const showTileWarning = () => {
-    if (onTileError) onTileError();
-  };
-
-  const addTileLayer = (index) => {
-    const provider = TILE_PROVIDERS[index];
-    if (!provider) return;
-    if (tileLayer) map.removeLayer(tileLayer);
-    tileErrors = 0;
-    tileLayer = window.L
-      .tileLayer(provider.url, {
-        attribution: provider.attribution,
-        maxZoom: provider.maxZoom,
-        subdomains: provider.subdomains,
-        crossOrigin: true,
-      })
-      .on('tileload', () => {
-        tileErrors = 0;
-      })
-      .on('tileerror', () => {
-        tileErrors += 1;
-        if (tileErrors >= TILE_ERROR_THRESHOLD) {
-          if (tileProviderIndex < TILE_PROVIDERS.length - 1) {
-            tileProviderIndex += 1;
-            addTileLayer(tileProviderIndex);
-          } else {
-            showTileWarning();
-          }
-        }
-      })
-      .addTo(map);
-  };
-  addTileLayer(tileProviderIndex);
+  window.L.tileLayer(TILE_URL, {
+    attribution: TILE_ATTRIBUTION,
+    maxZoom: 19,
+    crossOrigin: true,
+  })
+    .on('tileerror', () => {
+      if (onTileError) onTileError();
+    })
+    .addTo(map);
 
   /* Correctif du rendu grisé : recalcul de la taille après affichage du
    * conteneur (les sections sont dépliées après création). */

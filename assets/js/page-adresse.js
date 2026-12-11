@@ -503,7 +503,7 @@ function renderSummary(address) {
 function sectionHead(title, subtitle) {
   const head = el('div', { class: 'results-section' });
   head.append(el('h2', { class: 'results-section__title', text: title }));
-  head.append(el('p', { class: 'results-section__sub', text: subtitle }));
+  if (subtitle) head.append(el('p', { class: 'results-section__sub', text: subtitle }));
   return head;
 }
 
@@ -752,15 +752,18 @@ async function renderResults(address, schools, sector) {
     const block = el('section', { class: 'result-group' });
     const lyceeConfirme = lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous');
     if (!lyceeConfirme) {
+      const outil = outilLyceePourDepartement(address.depcode);
       block.append(
         noticeBox(
-          "Lycée de secteur : selon votre académie — renseignez-vous auprès d’elle.",
+          outil
+            ? "Lycée de secteur : votre département le publie — suivez le lien officiel ci-dessous."
+            : "Lycée de secteur : selon votre académie — renseignez-vous auprès d’elle.",
           { variant: 'info', title: 'À noter',
-            details:
-              "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Exception : la région académique Occitanie publie sa carte scolaire des lycées — si votre adresse y est couverte, le lycée de secteur s’affiche automatiquement." },
+            details: outil
+              ? "Votre département publie la sectorisation des lycées (document officiel ci-dessous), mais sans licence de réutilisation ouverte : MonSecteur ne peut ni l’afficher ni l’exploiter automatiquement. Le lien officiel indique le ou les lycées de secteur de votre commune pour la seconde générale et technologique."
+              : "En seconde générale et technologique, la plupart des académies définissent une zone de desserte avec priorité au domicile (Affelnet, dérogations possibles) ; en voie professionnelle, le recrutement est élargi au bassin ou à l’académie. Exception : la région académique Occitanie publie sa carte scolaire des lycées — si votre adresse y est couverte, le lycée de secteur s’affiche automatiquement." },
         ),
       );
-      const outil = outilLyceePourDepartement(address.depcode);
       if (outil) {
         block.append(
           el('p', { style: 'margin-top:-.2rem' }, [
@@ -819,12 +822,7 @@ async function renderResults(address, schools, sector) {
   }
 
   if (knownCount) {
-    knownWrap.prepend(
-      sectionHead(
-        'Ce que l’on sait',
-        'Confirmé par les données officielles publiées : carte scolaire nationale, Ville de Paris ou région académique Occitanie.',
-      ),
-    );
+    knownWrap.prepend(sectionHead('Ce que l’on sait'));
     container.append(knownWrap);
   }
   if (restCount) {
