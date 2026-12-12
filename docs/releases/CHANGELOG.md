@@ -20,6 +20,22 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.10.1] — 2026-12-10
+
+### Ajouté
+
+- **Données réelles 78/91/92/95 intégrées** (rectorat de Versailles, SAIO, rentrée 2026 — document « Lycées de secteur de proximité » de bv.ac-versailles.fr) : 78 : 3 167 voies sur 302 communes ; 91 : 3 489 voies et 231 communes ; 92 : 9 166 voies sur 23 communes ; 95 : 5 122 voies sur 215 communes. Le lycée de secteur 2de GT est **confirmé** voie par voie dans les quatre départements.
+
+### Modifié
+
+- **Nouveau script `scripts/nettoyer-donnees.py`** (auto-testé) : normalise les fichiers extraits avant publication — réparation des doubles encodages cp1252/UTF-8 **par segments** (le mojibake d'un fragment ne bloque plus la réparation des autres), clés « COMMUNE||VOIE » réparées (1 144 en Essonne, 1 444 en Hauts-de-Seine, 547 dans le Val-d'Oise), étiquettes PDF rejetées (« (TOUTES) » → règle communale, artefacts « La Zone » filtrés), articles « (LE)/(LA) » replacés en tête (forme BAN), plages « depuis x jusqu'au y côté pair/impair » et « de x à y » migrées en tranches de numéros (32 en 78, 19 en 91, 311 en 92, 101 en 95), rentrée 2026 posée en métadonnée.
+- **Retrait des données 94** : le document source publié présente un tableau inversé (zone de desserte → communes) et des libellés non exploitable fidèlement ; les 20 règles parasites ont été supprimées et l'outil officiel DSDEN 94 reste présenté en lien. Un parseur dédié reste à écrire si un document réexploitable est publié.
+- Mise à jour du canal Île-de-France dans le README : 78/91/92/95 activées, 93 en attente (extracteur prêt, mode `--debug`), 94 retiré.
+
+### Corrigé
+
+- **77 : suppression de 3 règles-modèles de la légende du PDF** (« COMMUNE || LIBELLE DE LA RUE » avec lycées numérotés 1-4) qui polluaient les résultats de la commune fictive « COMMUNE » ; la liste des communes est recalculée depuis les règles valides.
+
 ## [0.10.0] — 2026-12-10
 
 ### Ajouté
