@@ -20,6 +20,15 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.10.0] — 2026-12-10
+
+### Ajouté
+
+- **Extracteurs 93 et 94 prêts à lancer** : `scripts/extraire-seine-saint-denis.py` (zones de recrutement des lycées, XLSX/XLS de la DSDEN 93) et `scripts/extraire-val-de-marne.py` (sectorisation des lycées, fichier de la DSDEN 94). Détection automatique du fichier courant sur les pages officielles, lecture XLSX (openpyxl) et XLS (xlrd), regroupement communal avec **cellules fusionnées reportées**, règles multiples → **communes ambiguës ignorées** (aucune inférence), modes `--debug` pour diagnostic.
+- **Radar des sources officielles** : `scripts/radar-lycees.py` sonde data.gouv.fr et les pages DSDEN/académiques connues pour repérer les publications de sectorisation (PDF/XLSX) dans toute la France et produit `reports/radar-lycees.json` — base pour créer les extracteurs des prochains départements.
+- **Lanceur unique** : `scripts/extraire-tout.py` exécute toutes les extractions puis résume les données présentes.
+- Le moteur d'application charge désormais les données des départements 77, 78, 91, 92, **93**, **94** et 95 dès que leurs fichiers `assets/data/zones-desserte-{dep}.json` sont présents.
+
 ## [0.9.0] — 2026-12-10
 
 ### Ajouté
@@ -226,7 +235,8 @@ Première version de développement fonctionnelle de MonSecteur. Le service est 
 - Carte scolaire nationale couvrant 95/101 départements (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique, Mayotte absentes) — signalées explicitement pour les adresses concernées.
 - Pas de référentiel national d'écoles de secteur (premier degré) : décision communale/RPI ; lycées non sectorisés.
 
-[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.9.0...HEAD
+[Non publié]: https://github.com/Louxos/MonSecteur/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Louxos/MonSecteur/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Louxos/MonSecteur/compare/v0.8.7...v0.9.0
 [0.8.7]: https://github.com/Louxos/MonSecteur/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/Louxos/MonSecteur/compare/v0.8.5...v0.8.6

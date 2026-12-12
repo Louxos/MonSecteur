@@ -346,7 +346,7 @@ test('normalisation des clés et des voies (zones de desserte)', () => {
   assert.deepEqual(splitVoie('rue Charles Péguy'), { type: 'RUE', nom: 'CHARLES PEGUY' });
   assert.deepEqual(splitVoie('A Riou'), { type: '', nom: 'A RIOU' });
   assert.deepEqual(splitVoie(''), { type: '', nom: '' });
-  assert.deepEqual([...ZONES_DESERTE_DEPARTEMENTS].sort(), ['77', '78', '91', '92', '95']);
+  assert.deepEqual([...ZONES_DESERTE_DEPARTEMENTS].sort(), ['77', '78', '91', '92', '93', '94', '95']);
 });
 
 test('outils officiels « lycée de secteur » d\'Île-de-France par département', () => {

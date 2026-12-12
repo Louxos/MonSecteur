@@ -26,8 +26,9 @@ date indiquées, contenu non altéré.
 
 | Département | Canal | Format | Suite |
 | --- | --- | --- | --- |
-| **93** Seine-Saint-Denis | DSDEN 93 — « Affectation en 2nde GT » (`dsden93.ac-creteil.fr/spip/spip.php?article2376`) : zones géographiques de recrutement **en PDF et XLSX** ; + application interactive `dsden93.ac-creteil.fr/sectolycee/` (ville + rue) | XLSX communes → lycées (priorités 1-3, cœur de secteur) | écrire un extracteur XLSX (openpyxl) quand l'URL du fichier courant sera connue |
-| **94** Val-de-Marne | DSDEN 94 — « Sectorisation des lycées » (`dsden94.ac-creteil.fr/spip.php?article5005`) | fichier XLS (tableaux communes/voies) | même approche (SheetJS côté script) |
+| **93** Seine-Saint-Denis 🟡 extracteur prêt (`scripts/extraire-seine-saint-denis.py`) | DSDEN 93 — « Affectation en 2nde GT » (`dsden93.ac-creteil.fr/spip/spip.php?article2376`) : zones géographiques de recrutement **en PDF et XLSX** ; + application interactive `sectolycee` | XLSX communes → lycées (priorités 1-3) | lancer, puis commiter `zones-desserte-93.json` ; mode `--debug` si structure inattendue |
+| **94** Val-de-Marne 🟡 extracteur prêt (`scripts/extraire-val-de-marne.py`) | DSDEN 94 — « Sectorisation des lycées » (`dsden94.ac-creteil.fr/spip.php?article5005`) | fichier XLS/XLSX (tableaux communes → lycées) | lancer, puis commiter `zones-desserte-94.json` ; mode `--debug` si structure inattendue |
+| **France entière** 🔭 radar (`scripts/radar-lycees.py`) | data.gouv.fr + pages DSDEN — repère les publications (PDF/XLSX) contenant sectorisation/desserte | rapport `reports/radar-lycees.json` | transmettre le rapport → extracteurs adaptés aux départements découverts |
 
 ## Publié en lien uniquement (pas de données extractibles identifiées)
 

@@ -13,7 +13,7 @@
  * voies renvoient exactement les mêmes lycées (aucune inférence).
  */
 
-export const ZONES_DESERTE_DEPARTEMENTS = ['77', '78', '91', '92', '95'];
+export const ZONES_DESERTE_DEPARTEMENTS = ['77', '78', '91', '92', '93', '94', '95'];
 
 /* Types de voie utilisés par les documents SAIO (suffixe « (TYPE) »). */
 const TYPES_VOIE = new Set([
