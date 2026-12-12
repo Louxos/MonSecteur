@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.8.7',
+  version: '0.9.0',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',

@@ -11,7 +11,7 @@ npm run build   # régénère les pages (build-pages.mjs) et les images (build-i
 npm test        # exécute tous les tests : node --test tests/*.test.js
 ```
 
-Couverture actuelle (77 tests, tous exigés au vert) :
+Couverture actuelle (78 tests, tous exigés au vert) :
 
 | Fichier | Périmètre |
 | --- | --- |
@@ -45,4 +45,4 @@ Avant chaque version (voir [`../releases/RELEASES.md`](../releases/RELEASES.md))
 
 - Prérequis : Node.js ≥ 20 ; `npm install` une seule fois.
 - Commande complète : `npm run build && npm test && npm run serve`.
-- Résultat attendu : 77 tests passants, site servi sur `http://localhost:8080`, aucune erreur en console.
+- Résultat attendu : 78 tests passants, site servi sur `http://localhost:8080`, aucune erreur en console.

@@ -89,7 +89,7 @@ Chaque résultat affiche ses **sources** et la **date de consultation**.
 **Limites connues des données :**
 
 - **Paris** : la Ville de Paris publie ses secteurs scolaires (écoles maternelles, écoles élémentaires et collèges, périmètres officiels, licence ODbL) — à Paris, l'école de secteur est confirmée et le périmètre du collège est tracé sur la carte.
-- **Île-de-France (hors Paris) — zones de desserte des lycées** : Seine-et-Marne (77, DSDEN — communale + rue par rue avec numéros) et 78/91/92/95 (rectorat de Versailles — voie par voie). Ces documents administratifs sont réutilisés conformément à l'article L321-2 du CRPA ; lancez `python scripts/extraire-versailles.py` pour générer les données — le lycée de secteur devient alors **confirmé** sur la page d'adresse (sinon, liens officiels présentés).
+- **Île-de-France (hors Paris) — zones de desserte des lycées ACTIVÉES pour la Seine-et-Marne (77)** : données officielles DSDEN (rentrée en cours) commitées dans `assets/data/` — 500+ communes et 4 700+ voies rue par rue avec tranches de numéros ; le lycée de secteur 2de GT s'affiche confirmé. 78/91/92/95 : relancez `python scripts/extraire-versailles.py` (parseur amélioré) puis commitez. Ces documents administratifs sont réutilisés conformément à l'article L321-2 du CRPA ; lancez `python scripts/extraire-versailles.py` pour générer les données — le lycée de secteur devient alors **confirmé** sur la page d'adresse (sinon, liens officiels présentés).
 - La région académique Occitanie publie la carte scolaire **des collèges ET des lycées publics** de ses 13 départements (licence ouverte) : le lycée de secteur y est confirmé comme le collège, avec le périmètre officiel tracé sur la carte. Ailleurs, la référence reste l'académie ou la DSDEN.
 - La carte scolaire nationale couvre **95 départements sur 101** pour l'année en
   cours (Charente-Maritime, Côtes-d'Armor, Corse-du-Sud, Guadeloupe, Martinique
@@ -161,7 +161,7 @@ Prérequis : Node.js ≥ 20, Python 3 (uniquement pour régénérer le logo).
 ```bash
 npm install            # dépendances de développement (sharp, jsdom)
 npm run build          # pages + images (les pages générées sont committées)
-npm test               # 77 tests (moteur de secteur, API, stockage, DOM, site)
+npm test               # 78 tests (moteur de secteur, API, stockage, DOM, site)
 npm run serve          # serveur local sur http://localhost:8080
 ```
 

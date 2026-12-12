@@ -152,7 +152,7 @@ def parse_lignes(lignes):
 
 def meta_depuis_texte(texte, dep):
     meta = {"departement": dep}
-    m = re.search(r"Rentr[ée]e\s+(\d{4})", texte)
+    m = re.search(r"Rentr[ée]e\s*:?\s*(\d{4})", texte)
     if m:
         meta["rentree"] = m.group(1)
     m = re.search(r"Document g[ée]n[ée]r[ée] le\s+([\d/: ]+)", texte)
@@ -160,16 +160,57 @@ def meta_depuis_texte(texte, dep):
         meta["genere"] = m.group(1).strip()
     return meta
 
+RE_LIGNE_SAIO = re.compile(r"^(?P<vv>.*?)\s+(?P<code>\d{2}[A-Z0-9]+)\s+(?P<lycees>\[.+)$")
+
+
+def parse_lignes_texte(texte):
+    """Secours : les PDF SAIO sont souvent sans bordures de table — on
+    lit les lignes de texte (commune : voie, code zone, cellule lycées)."""
+    lignes = []
+    courant = None
+    for brut in str(texte).splitlines():
+        ligne = brut.rstrip()
+        if not ligne.strip():
+            continue
+        m = RE_LIGNE_SAIO.match(ligne)
+        if m and CODE_ZONE.match(m.group("code")):
+            if courant:
+                lignes.append(courant)
+            courant = [m.group("vv").strip(), m.group("code"), m.group("lycees").strip()]
+            continue
+        morceau = ligne.strip()
+        if courant is None:
+            continue
+        # ignorer en-têtes et pieds de page
+        if any(
+            mot in morceau
+            for mot in ("Rectorat", "Document généré", "Légende", "Ville : voie", "Zone de desserte")
+        ) or re.match(r"^Page\s+\d+", morceau):
+            continue
+        # cellule lycées repliée sur la ligne suivante
+        if courant[2].endswith("-") or courant[2].endswith(",") or morceau.startswith("["):
+            courant[2] = courant[2] + morceau
+        else:
+            courant[2] = courant[2] + ", " + morceau
+    if courant:
+        lignes.append(courant)
+    return parse_lignes(lignes)
+
+
 def traiter_pdf(chemin, dep, source):
     import pdfplumber
 
     with pdfplumber.open(chemin) as pdf:
-        texte = "\n".join(page.extract_text() or "" for page in pdf.pages)
+        pages = [page.extract_text() or "" for page in pdf.pages]
+        texte = "\n".join(pages)
         lignes = []
         for page in pdf.pages:
             for table in page.extract_tables():
                 lignes.extend(table)
     resultat = parse_lignes(lignes)
+    if not resultat["parVoie"] and not resultat["parCommune"]:
+        print(f"  [{dep}] extract_tables() : 0 ligne (PDF sans bordures) → lecture des lignes de texte")
+        resultat = parse_lignes_texte(texte)
     resultat["meta"] = meta_depuis_texte(texte, dep)
     resultat["meta"]["source"] = source
     return resultat
@@ -199,6 +240,18 @@ def main():
             chemin.write_bytes(reponse.content)
 
         resultat = traiter_pdf(chemin, dep, url)
+        n = len(resultat["parVoie"]) + len(resultat["parCommune"])
+        if n == 0 and "--debug" in sys.argv:
+            (DOSSIER_SORTIE / f"debug-versailles-{dep}.txt").write_text(
+                texte[:20000], encoding="utf-8"
+            )
+            print(f"  [{dep}] --debug : texte extrait (20000 premiers car.) → assets/data/debug-versailles-{dep}.txt")
+        if n == 0:
+            print(
+                f"  [{dep}] AUCUNE donnée extraite (texte : {len(texte)} car.) — "
+                "fichier non écrit. Relancez avec --debug et envoyez le fichier debug."
+            )
+            continue
         sortie = DOSSIER_SORTIE / f"zones-desserte-{dep}.json"
         sortie.write_text(
             json.dumps(resultat, ensure_ascii=False, separators=(",", ":")),
@@ -216,6 +269,18 @@ def main():
 
 def _auto_test():
     """Vérification du parseur sur des lignes réelles du document 92."""
+    texte = (
+        "Zone de desserte en fonction du domicile de résidence des élèves - département 92 - Rentrée 2026\n"
+        "Antony : A RIOU (RUELLE) 92ANTON1 [☐] DESCARTES (Antony), [☐] JEAN JAURES (Châtenay-Malabry)\n"
+        "Antony : AROUET (AVENUE) 92ANTON2 [☐] DESCARTES (Antony), [☐] JEAN JAURES (Châtenay-\n"
+        "Malabry), [☐] LAKANAL (Sceaux)\n"
+    )
+    r = parse_lignes_texte(texte)
+    assert r["parVoie"]["ANTONY||A RIOU (RUELLE)"][0]["nom"] == "DESCARTES"
+    assert len(r["parVoie"]["ANTONY||AROUET (AVENUE)"]) == 3, r["parVoie"]["ANTONY||AROUET (AVENUE)"]
+    assert r["parVoie"]["ANTONY||AROUET (AVENUE)"][2]["ville"] == "Sceaux"
+    assert meta_depuis_texte(texte, "92")["rentree"] == "2026"
+
     lignes = [
         ["Ville : voie résidence élève", "Code", "Lycée(s)", "Légende"],
         ["Antony : A RIOU (RUELLE)", "92ANTON1", "[X] DESCARTES (Antony), [ ] JEAN JAURES (Châtenay-Malabry)", ""],

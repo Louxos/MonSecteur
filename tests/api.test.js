@@ -5,6 +5,7 @@
  * « fr-en-annuaire-education » et « fr-en-carte-scolaire-colleges-publics ».
  */
 
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -293,6 +294,27 @@ test('zones de desserte Versailles : décision exacte voie puis commune à règl
   assert.equal(commune[0].nom, 'DESCARTES');
   assert.equal(matchZoneDesserte(data, 'Commune absente', 'Rue de Paris'), null);
   assert.equal(matchZoneDesserte(null, 'Antony', ''), null);
+});
+
+test('données réelles DSDEN 77 (rentrée en cours) : décisions exactes', () => {
+  const data = JSON.parse(
+    readFileSync(new URL('../assets/data/zones-desserte-77.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(data.meta && data.meta.departement === '77', 'métadonnées du département présentes');
+  assert.ok(data.meta.rentree, 'rentrée indiquée');
+  assert.ok(
+    Object.keys(data.parCommune).length > 400 && Object.keys(data.parVoieNumeros).length > 2000,
+    'couverture communale et rue par rue présentes',
+  );
+  // Soisy-Bouy : règle communale → Provins
+  const soisy = matchZoneDesserte(data, 'Soisy-Bouy', 'Rue inconnue', {});
+  assert.ok(soisy && soisy.length >= 1, 'Soisy-Bouy résolu');
+  assert.equal(soisy[0].ville, 'PROVINS');
+  // Chelles : tranches de numéros sur l'avenue de Claye
+  const moitie = matchZoneDesserte(data, 'Chelles', 'Avenue de Claye', { number: 55 });
+  const haut = matchZoneDesserte(data, 'Chelles', 'Avenue de Claye', { number: 300 });
+  assert.ok(moitie && haut, 'tranches de Chelles résolues');
+  assert.notEqual(moitie[0].nom, haut[0].nom, 'les deux moitiés de la voie diffèrent');
 });
 
 test('rues découpées par tranches de numéros (DSDEN 77) : décision avec numéro, jamais sans', () => {

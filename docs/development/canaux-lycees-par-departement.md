@@ -17,8 +17,8 @@ date indiquées, contenu non altéré.
 
 | Départements | Canal | Format | Pipeline |
 | --- | --- | --- | --- |
-| **77** Seine-et-Marne | DSDEN 77 — « Sectorisation lycées » (`dsden77.ac-creteil.fr/spip.php?article1162`), PDF « 2nde GT » | PDF texte : COMMUNE \| RUE \| NUMÉROS \| LYCÉE DE SECTEUR 1-4 — sectorisation communale + rue par rue avec tranches de numéros et priorités | `scripts/extraire-seine-et-marne.py` → `assets/data/zones-desserte-77.json` |
-| **78 / 91 / 92 / 95** | Rectorat de Versailles (SAIO) — « Zone de desserte » (`bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html`) | PDF texte : ville : voie \| code zone \| lycée(s) — voie par voie | `scripts/extraire-versailles.py` → `assets/data/zones-desserte-{dep}.json` |
+| **77** Seine-et-Marne ✅ **activé (données commitées, rentrée en cours)** | DSDEN 77 — « Sectorisation lycées » (`dsden77.ac-creteil.fr/spip.php?article1162`), PDF « 2nde GT » | PDF texte : COMMUNE \| RUE \| NUMÉROS \| LYCÉE DE SECTEUR 1-4 — sectorisation communale + rue par rue avec tranches de numéros et priorités | `scripts/extraire-seine-et-marne.py` → `assets/data/zones-desserte-77.json` |
+| **78 / 91 / 92 / 95** 🟡 à relancer (script amélioré : lecture des lignes de texte) | Rectorat de Versailles (SAIO) — « Zone de desserte » (`bv.ac-versailles.fr/rechetab/lycees-de-secteur-proximite.html`) | PDF texte : ville : voie \| code zone \| lycée(s) — voie par voie | `scripts/extraire-versailles.py` → `assets/data/zones-desserte-{dep}.json` |
 | **Occitanie (13 dépts)** | data.occitanie.education.gouv.fr — carte scolaire collèges/lycées | API ODS, Licence Ouverte 2.0, voie/numéro/parité | intégré nativement (api.js, lycee.js) |
 | **75** Paris | Ville de Paris (DASCO) — secteurs scolaires (collèges, écoles) ; lycées = Affelnet | API ODS ODbL, polygones | intégré nativement (paris.js) |
 
