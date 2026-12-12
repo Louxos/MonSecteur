@@ -33,8 +33,10 @@ DOSSIER_SORTIE = RACINE / "assets" / "data"
 
 PAGE_DSDEN77 = "https://www.dsden77.ac-creteil.fr/spip.php?article1162"
 
-# Tranches de numéros (« du 1 au 9999 - tous numéros », « numéros pairs »…)
+# Tranches de numéros (« du 1 au 9999 - tous numéros », « du 1 au 117- tous
+# numéros » sans espace avant le tiret, « numéro 1 » isolé, « Pairs/Impairs »)
 RE_PLAGE = re.compile(r"(?i)du\s*(\d+)\s*au\s*(\d+)")
+RE_NUMERO_SIMPLE = re.compile(r"(?i)^num[ée]ro\s+(\d+)$")
 RE_PARITE = re.compile(r"(?i)\b(pairs?|impairs?)\b")
 RE_PRIORITE = re.compile(r"\(\s*priorit[ée]\s*(\d)\s*\)", re.I)
 # Articles placés en suffixe par la DSDEN 77 : « BROSSE-MONTCEAUX (LA) »
@@ -110,6 +112,10 @@ def parse_numeros(cellule):
     m = RE_PLAGE.search(texte)
     if m:
         return {"min": int(m.group(1)), "max": int(m.group(2)), "parite": parite}
+    m = RE_NUMERO_SIMPLE.search(texte)
+    if m:
+        numero = int(m.group(1))
+        return {"min": numero, "max": numero, "parite": parite}
     if parite or "tous" in texte.lower():
         return {"min": 1, "max": 9999, "parite": parite}
     return None
@@ -285,6 +291,10 @@ def _auto_test():
         ["CHAMPS-SUR-MARNE", "", "", "CHAMPS SUR MARNE René Descartes", "NOISIEL Simone Veil (priorité 2)", "", ""],
         ["BROSSE-MONTCEAUX (LA)", "", "", "MONTEREAU André Malraux", "", "", ""],
         ["CHELLES", "ALLEE ALEXIS LEGRAND", "du 1 au 9999 - tous numéros", "CHELLES Gaston Bachelard", "", "", ""],
+        ["CHELLES", "ALLEE DE LA NOUE BROSSARD", "numéro 1", "CHELLES Gaston Bachelard", "CHELLES Jehan de Chelles", "", ""],
+        ["CHELLES", "ALLEE DE LA NOUE BROSSARD", "du 2 au 8 - tous numéros", "CHELLES Gaston Bachelard", "", "", ""],
+        ["CHELLES", "AVENUE DE CLAYE", "du 1 au 117- tous numéros", "CHELLES Gaston Bachelard", "", "", ""],
+        ["FONTAINEBLEAU", "RUE SAINT HONORE", "du 1 au 67 - Impairs", "FONTAINEBLEAU François Couperin", "", "", ""],
         ["BOIS-LE-ROI", "", "", "FONTAINEBLEAU François Couperin", "FONTAINEBLEAU François 1er", "", ""],
     ]
     resultat = parse_lignes(lignes)
@@ -310,6 +320,16 @@ def _auto_test():
     assert tranche["min"] == 1 and tranche["max"] == 9999
     assert tranche["lycees"][0]["nom"] == "Gaston Bachelard"
     assert "CHELLES||ALEXIS LEGRAND" in resultat["parVoieNumeros"]
+
+    # numéro isolé (« numéro 1 »), plage collée au tiret et parité seule
+    cle_noue = "CHELLES||DE LA NOUE BROSSARD (ALLEE)"
+    tranches_noue = resultat["parVoieNumeros"][cle_noue]
+    assert any(t["min"] == 1 and t["max"] == 1 for t in tranches_noue)
+    assert any(t["min"] == 2 and t["max"] == 8 for t in tranches_noue)
+    assert any(t["min"] == 1 and t["max"] == 67 and t["parite"] == "impair"
+               for t in resultat["parVoieNumeros"]["FONTAINEBLEAU||SAINT HONORE (RUE)"])
+    assert any(t["min"] == 1 and t["max"] == 117
+               for t in resultat["parVoieNumeros"]["CHELLES||DE CLAYE (AVENUE)"])
 
     # communes découpées rue par rue : pas de règle communale inférée
     assert "CHELLES" not in resultat["parCommune"]

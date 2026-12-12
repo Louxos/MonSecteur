@@ -1,6 +1,6 @@
 {
   "name": "monsecteur",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "private": true,
   "description": "MonSecteur — votre adresse, vos établissements scolaires. Service statique de sectorisation scolaire, données officielles françaises.",
   "license": "MIT",
