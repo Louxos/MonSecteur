@@ -7,7 +7,7 @@
 
 export const SITE = {
   name: 'MonSecteur',
-  version: '0.10.1',
+  version: '0.11.0',
   tagline: 'Votre adresse, vos établissements.',
   creator: 'Louxos',
   organisation: 'LouxosCorporation',
@@ -91,6 +91,17 @@ export const SOURCES = {
     licence: 'Document administratif — article L321-2 du CRPA (source et date indiquées, contenu non altéré)',
     coverage: 'Seine-et-Marne (77) — sectorisation communale et rue par rue avec tranches de numéros',
     frequency: 'À chaque rentrée scolaire',
+  },
+  contoursCommunes: {
+    id: 'contoursCommunes',
+    dataset: 'decoupage-administratif-communal',
+    name: 'Contours des communes — service de géographie',
+    provider: 'IGN / Étalab (Découpage administratif)',
+    url: 'https://geo.api.gouv.fr/',
+    api: 'https://geo.api.gouv.fr/communes',
+    licence: 'Licence Ouverte v2.0 (Étalab)',
+    coverage: 'France métropolitaine et DROM-COM',
+    frequency: 'Mise à jour à chaque recensement géographique',
   },
   osm: {
     id: 'osm',

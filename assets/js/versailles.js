@@ -110,3 +110,108 @@ export async function zoneDessertePourAdresse(address) {
     return null; // fichier absent (extraction pas encore lancée) ou hors ligne
   }
 }
+
+/**
+ * Apparie un lycée publié par une règle (nom, ville) aux candidats de
+ * l'Annuaire de l'Éducation nationale. Le nom publié est dé-saccentué et
+ * peut omettre le mot « Lycée » : on compare donc nom complet puis
+ * sous-chaîne, ville égale prioritaire — jamais l'inverse.
+ *
+ * @param {string} nom         nom de la règle (ex. « JEAN JAURES »)
+ * @param {string} ville       commune de la règle (ex. « Châtenay-Malabry »)
+ * @param {Array<object>} candidats  établissements normalisés (annuaire)
+ * @returns {object|null} l'établissement apparié, sinon `null`
+ */
+export function appareillerLycee(nom, ville, candidats) {
+  const cible = cleZone(nom);
+  if (!cible || !Array.isArray(candidats) || !candidats.length) return null;
+  const villeCible = cleZone(ville);
+  const candidatsLycée = candidats.filter(
+    (s) => s.level === 'lycee' || String(s.nom || '').toLowerCase().includes('lyc'),
+  );
+  const pool = candidatsLycée.length ? candidatsLycée : candidats;
+  /* Les libellés peuvent différer par les tirets (« ST-GERMAIN » /
+   * « ST GERMAIN ») : comparaison souple sur les communes. */
+  const cleSouple = (t) => cleZone(t).replace(/-/g, ' ');
+  const pareille = (a, b) => Boolean(a) && Boolean(b) && (a === b || a.includes(b) || b.includes(a));
+  if (villeCible) {
+    /* La règle désigne une commune : on n'apparie QUE dans celle-ci —
+     * jamais un homonyme d'une autre ville. */
+    const dansLaVille = pool.filter((s) => pareille(cleSouple(s.commune), cleSouple(villeCible)));
+    return (
+      dansLaVille.find((s) => pareille(cleZone(s.nom), cible)) ||
+      (dansLaVille.length === 1 ? dansLaVille[0] : null)
+    );
+  }
+  return pool.find((s) => pareille(cleZone(s.nom), cible)) || null;
+}
+
+/**
+ * Communes desservies par un lycée d'après un jeu de données extrait :
+ * toutes les communes dont au moins une règle (voie, tranche de numéros
+ * ou communale) désigne ce lycée. Sert au contour de sectorisation de la
+ * fiche établissement.
+ *
+ * @param {object} data       contenu de zones-desserte-{dep}.json
+ * @param {string} nom        nom du lycée (annuaire)
+ * @param {string} ville      commune du lycée (annuaire)
+ * @returns {{communes: string[], voies: number}} noms dé-saccentués (uniques)
+ */
+export function communesServeesPourLycee(data, nom, ville) {
+  const cibleNom = cleZone(nom);
+  const cibleVille = cleZone(ville);
+  if (!data || !cibleNom) return { communes: [], voies: 0 };
+  const estLui = (l) =>
+    cleZone(l?.nom) === cibleNom || cleZone(l?.nom).includes(cibleNom) || cibleNom.includes(cleZone(l?.nom));
+  const communes = new Set();
+  let voies = 0;
+  const note = (commune, etabs) => {
+    if (commune && etabs.some((l) => estLui(l))) {
+      communes.add(commune);
+      voies += 1;
+    }
+  };
+  for (const [cle, etabs] of Object.entries(data.parVoie || {})) {
+    note(cle.split('||')[0], etabs);
+  }
+  for (const [cle, tranches] of Object.entries(data.parVoieNumeros || {})) {
+    for (const tranche of tranches) note(cle.split('||')[0], tranche.lycees || []);
+  }
+  for (const [commune, etabs] of Object.entries(data.parCommune || {})) {
+    note(commune, etabs);
+  }
+  return { communes: [...communes], voies };
+}
+
+/**
+ * Contour officiel des communes desservies (geo.api.gouv.fr, service
+ * public de géographie — Étalab, Licence Ouverte 2.0). Un contour est un
+ * plus : son échec ne bloque jamais la fiche.
+ *
+ * @param {Array<string>} communes  noms dé-saccentués (MAJUSCULES)
+ * @param {string} departement      code département (« 78 »…)
+ * @param {object} options { cap, signal }
+ * @returns {Promise<{shapes: Array<Array<[number, number]>>}, trouvees: number>}
+ */
+export async function contoursCommunes(communes, departement, { cap = 30, signal } = {}) {
+  const cibles = (communes || []).slice(0, cap);
+  if (!cibles.length || !departement) return { shapes: [], trouvees: 0 };
+  const results = await Promise.allSettled(
+    cibles.map(async (nom) => {
+      const url =
+        `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(nom)}` +
+        `&departement=${encodeURIComponent(departement)}&fields=nom,contour&format=json`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) return null;
+      const liste = await res.json();
+      const cible = cleZone(nom);
+      const match = (liste || []).find((c) => cleZone(c.nom) === cible) || (liste || [])[0];
+      const contour = match?.contour?.coordinates?.[0];
+      return Array.isArray(contour) && contour.length >= 3 ? contour : null;
+    }),
+  );
+  const shapes = results
+    .filter((r) => r.status === 'fulfilled' && r.value)
+    .map((r) => r.value);
+  return { shapes, trouvees: shapes.length };
+}

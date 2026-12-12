@@ -28,6 +28,23 @@ export function formatDistance(km) {
 }
 
 /**
+ * Trie les établissements du plus proche au plus loin de l'adresse
+ * (ceux sans coordonnées restent en fin de liste, ordre conservé).
+ */
+export function trierParDistance(elems, from) {
+  if (!from || !Array.isArray(elems) || elems.length < 2) return [...(elems || [])];
+  return elems
+    .map((item, index) => ({ item, index, km: distanceKm(from, item) }))
+    .sort((a, b) => {
+      if (a.km === null && b.km === null) return a.index - b.index;
+      if (a.km === null) return 1;
+      if (b.km === null) return -1;
+      return a.km - b.km;
+    })
+    .map((entry) => entry.item);
+}
+
+/**
  * Carte d'un établissement.
  *
  * @param {object} school        établissement normalisé

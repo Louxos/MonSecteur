@@ -910,6 +910,14 @@ code {
 }
 .local-data__list a { color: var(--navy-700); font-weight: 600; }
 
+/* Note d'un repli de repérage (« les plus proches ») : distinct d'un
+ * secteur confirmé — jamais la même couleur que les blocs confirmés. */
+.proximite-note {
+  font-size: 0.78rem;
+  color: var(--grey-600);
+  margin: 0 0 0.5rem;
+}
+
 .fiche { display: grid; gap: 1.5rem; }
 @media (min-width: 940px) { .fiche { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 

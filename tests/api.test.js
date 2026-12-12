@@ -28,7 +28,10 @@ import {
   cleZone,
   splitVoie,
   matchZoneDesserte,
+  appareillerLycee,
+  communesServeesPourLycee,
 } from '../assets/js/versailles.js';
+import { trierParDistance } from '../assets/js/cards.js';
 import { SOURCES, LEVELS, RELIABILITY, STORAGE_KEYS, MAX_HISTORIQUE, SECTEUR_FIELDS } from '../assets/js/config.js';
 
 test('detectLevel identifie les quatre niveaux', () => {
@@ -294,6 +297,66 @@ test('zones de desserte Versailles : décision exacte voie puis commune à règl
   assert.equal(commune[0].nom, 'DESCARTES');
   assert.equal(matchZoneDesserte(data, 'Commune absente', 'Rue de Paris'), null);
   assert.equal(matchZoneDesserte(null, 'Antony', ''), null);
+});
+
+test('appareillerLycee : nom + ville du document ↔ annuaire, règle fantôme rejetée', () => {
+  const annuaire = [
+    { nom: 'Lycée Jean Jaurès', commune: 'Châtenay-Malabry', level: 'lycee', uai: '0920055X' },
+    { nom: 'Lycée Descartes', commune: 'Antony', level: 'lycee', uai: '0920056Y' },
+    { nom: 'Collège Jean Jaurès', commune: 'Châtenay-Malabry', level: 'college', uai: '0920057Z' },
+  ];
+  // Nom dé-saccentué du document, ville du document : appariement exact.
+  const hit = appareillerLycee('JEAN JAURES', 'Châtenay-Malabry', annuaire);
+  assert.equal(hit?.uai, '0920055X', 'le lycée l’emporte sur le collège homonyme');
+  // Sans le mot « Lycée » dans le nom publié, la sous-chaîne suffit.
+  assert.equal(appareillerLycee('DESCARTES', 'Antony', annuaire)?.uai, '0920056Y');
+  // Ville publiée sans établissement correspondant : jamais un homonyme
+  // d'une autre commune.
+  assert.equal(appareillerLycee('DESCARTES', 'Sceaux', annuaire), null);
+  // Commune désignée avec un seul lycée d'un nom éloigné : identification.
+  const seul = [{ nom: 'Lycée des Métiers du Bocage', commune: 'Ville-Écartée', level: 'lycee', uai: '001A' }];
+  assert.equal(appareillerLycee('LYCÉE REGIONAL', 'Ville-Écartée', seul)?.uai, '001A');
+  // Règle fantôme : aucun établissement réel.
+  assert.equal(appareillerLycee('LYCEE FANTOME', 'Nulle-part-sur-Orge', annuaire), null);
+  assert.equal(appareillerLycee('', '', annuaire), null);
+});
+
+test('communesServeesPourLycee : toutes les règles qui désignent le lycée', () => {
+  const data = {
+    parVoie: {
+      'ANTONY||A RIOU (RUELLE)': [
+        { nom: 'DESCARTES', ville: 'Antony' },
+        { nom: 'JEAN JAURES', ville: 'Châtenay-Malabry' },
+      ],
+      'CHATILLON||GRAND RUE (RUE)': [{ nom: 'DESCARTES', ville: 'Antony' }],
+    },
+    parVoieNumeros: {
+      'ANTONY||CHEMIN DES ECOLES': [
+        { min: 1, max: 40, parite: 'pair', lycees: [{ nom: 'JEAN JAURES', ville: 'Châtenay-Malabry' }] },
+      ],
+    },
+    parCommune: { VERIERES: [{ nom: 'JEAN JAURES', ville: 'Châtenay-Malabry' }] },
+  };
+  const jaurès = communesServeesPourLycee(data, 'Lycée Jean Jaurès', 'Châtenay-Malabry');
+  assert.deepEqual(jaurès.communes, ['ANTONY', 'VERIERES']);
+  assert.equal(jaurès.voies, 3, 'voie + tranche + règle communale');
+  const descartes = communesServeesPourLycee(data, 'Descartes', 'Antony');
+  assert.deepEqual(descartes.communes, ['ANTONY', 'CHATILLON']);
+  assert.deepEqual(communesServeesPourLycee(data, 'Inconnu', 'Partout'), { communes: [], voies: 0 });
+  assert.deepEqual(communesServeesPourLycee(null, 'X', 'Y'), { communes: [], voies: 0 });
+});
+
+test('trierParDistance : du plus proche au plus loin, sans coordonnées en fin', () => {
+  const origine = { lat: 48.8, lon: 2.3 };
+  const proches = trierParDistance(
+    [
+      { nom: 'loin', lat: 49.2, lon: 2.9 },
+      { nom: 'pres', lat: 48.81, lon: 2.31 },
+      { nom: 'sans-point', lat: null, lon: null },
+    ],
+    origine,
+  );
+  assert.deepEqual(proches.map((s) => s.nom), ['pres', 'loin', 'sans-point']);
 });
 
 test('données réelles DSDEN 77 (rentrée en cours) : décisions exactes', () => {

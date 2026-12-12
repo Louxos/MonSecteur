@@ -325,6 +325,63 @@ export async function sectorRecordsForCollege(rne, { signal } = {}) {
   );
 }
 
+/**
+ * Établissements les plus proches d'un point (annuaire national).
+ *
+ * Utilisé uniquement comme aide au repérage (« le(s) plus proche(s), à vol
+ * d'oiseau »), jamais comme un secteur : l'affichage le précise toujours.
+ *
+ * @param {object} options { lat, lon, where, limit, radiusM, signal }
+ * @returns {Promise<Array<object>>} établissements normalisés
+ */
+export async function nearestSchools({
+  lat,
+  lon,
+  where = '',
+  limit = 5,
+  radiusM = 25000,
+  signal,
+} = {}) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+  const conditions = [`within_distance(position, geom'POINT(${lon} ${lat})', ${radiusM}m)`];
+  if (where) conditions.push(where);
+  const url = odsUrl(SOURCES.annuaire.dataset, {
+    where: conditions.join(' and '),
+    select: ANNUAIRE_FIELDS,
+    limit,
+  });
+  try {
+    const data = await fetchJSON(url, { signal });
+    return (data?.results || []).map(normaliseSchool);
+  } catch {
+    return []; // repli : l'aide au repérage ne bloque jamais la page
+  }
+}
+
+/**
+ * Recherche d'un lycée par son nom officiel publié (règle de desserte,
+ * secteur communal…). Les candidats sont normalisés ; l'appariement fin
+ * par commune est fait côté appelant (`appareillerLycee`).
+ *
+ * @param {string} nom  nom publié dans la règle (ex. « JEAN JAURES »)
+ * @param {object} options { limit, signal }
+ */
+export async function lyceesParNom(nom, { limit = 25, signal } = {}) {
+  const q = String(nom || '').trim();
+  if (q.length < 2) return [];
+  const url = odsUrl(SOURCES.annuaire.dataset, {
+    where: `search(nom_etablissement, "${odsString(q)}")`,
+    select: ANNUAIRE_FIELDS,
+    limit,
+  });
+  try {
+    const data = await fetchJSON(url, { signal });
+    return (data?.results || []).map(normaliseSchool);
+  } catch {
+    return [];
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Occitanie — carte scolaire des collèges ET lycées publics             */
 /* (région académique Occitanie, data.occitanie.education.gouv.fr,       */

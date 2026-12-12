@@ -20,6 +20,24 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.11.0] — 2026-12-10
+
+### Ajouté
+
+- **Lycées de secteur vérifiés dans l'annuaire** : chaque lycée publié par une règle de desserte (académie de Versailles, Seine-et-Marne) est désormais apparié à l'Annuaire de l'Éducation nationale (nom + commune du document, jamais un homonyme d'une autre ville) ; une règle sans établissement réel identifiable est **écartée et signalée honnêtement** au lieu d'afficher un lien cassé.
+- **Repli de repérage « les plus proches »** : sans secteur déterminable, les collèges publics et lycées publics **les plus proches de l'adresse** (à vol d'oiseau, distance affichée) sont proposés — toujours étiquetés « le plus proche », jamais comme un secteur ; les lycées d'une commune sans lycée sont cherchés dans un rayon de 25 km via l'annuaire national.
+- **Tri par distance** : les écoles de la commune, les lycées et les collèges de repli sont présentés du plus proche au plus loin.
+- **Contours de sectorisation sur la fiche établissement** : pour un lycée des départements 77/78/91/92/95, les communes desservies (toutes les règles qui désignent ce lycée) sont tracées d'après le découpage administratif officiel geo.api.gouv.fr (Licence Ouverte 2.0) — ex. : le secteur de Thibaut de Champagne (Provins) regroupe 78 communes ; pour un collège public, les voies de son secteur officiel sont tracées automatiquement à l'ouverture de la fiche.
+
+### Modifié
+
+- **Un secteur établi masque les autres possibilités** : quand le lycée de secteur est confirmé, la liste générique « Lycées de la commune » n'est plus affichée — elle semblerait remettre en cause la décision officielle ; même logique pour le collège de secteur confirmé.
+- Résultats de recherche : libellé « Lycées les plus proches » en lieu et place de « Lycées de la commune » lorsque la liste est triée par distance.
+
+### Corrigé
+
+- La notice « commune sans établissement » ne s'affiche plus à côté du repli lycées proches (textes redondants).
+
 ## [0.10.1] — 2026-12-10
 
 ### Ajouté

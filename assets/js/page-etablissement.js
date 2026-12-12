@@ -17,6 +17,10 @@ import {
 } from './lycee.js';
 import { createMap, popupContent } from './map.js';
 import { LEVELS, SOURCES } from './config.js';
+import {
+  communesServeesPourLycee,
+  contoursCommunes,
+} from './versailles.js';
 import { el, escapeHtml, toast, errorState, icons } from './ui.js';
 import { confidenceBlock, noticeBox, sourceNote } from './cards.js';
 import { pushHistorique } from './storage.js';
@@ -251,6 +255,8 @@ function render(container, school) {
     if (isOccitanieDepartement(normaliseDepartement(school.codeDepartement))) {
       sectorContent.append(buildOccitanieSectorFiche(school));
     }
+    const contour = buildContourLycee(school);
+    if (contour) sectorContent.append(contour);
   } else {
     sectorContent.append(
       noticeBox(
@@ -284,13 +290,23 @@ function render(container, school) {
   wrap.append(layout);
 
   /* ----------------------------- Sources ------------------------------ */
-  wrap.append(
-    sourceNote([
-      `${SOURCES.annuaire.name} — ${SOURCES.annuaire.provider}. Licence : ${SOURCES.annuaire.licence}.`,
-      `${SOURCES.carteScolaire.name} — ${SOURCES.carteScolaire.provider}. Licence : ${SOURCES.carteScolaire.licence}.`,
-      `${SOURCES.geopf.name} — ${SOURCES.geopf.provider}. Licence : ${SOURCES.geopf.licence}.`,
-    ]),
-  );
+  const depNormalise = normaliseDepartement(school.codeDepartement);
+  const sourceEntries = [
+    `${SOURCES.annuaire.name} — ${SOURCES.annuaire.provider}. Licence : ${SOURCES.annuaire.licence}.`,
+    `${SOURCES.carteScolaire.name} — ${SOURCES.carteScolaire.provider}. Licence : ${SOURCES.carteScolaire.licence}.`,
+    `${SOURCES.geopf.name} — ${SOURCES.geopf.provider}. Licence : ${SOURCES.geopf.licence}.`,
+  ];
+  if (school.level === 'lycee' && ['77', '78', '91', '92', '95'].includes(depNormalise)) {
+    const sourceZone =
+      depNormalise === '77' ? SOURCES.sectorisationLycees77 : SOURCES.zonesDesserteVersailles;
+    sourceEntries.push(
+      `${sourceZone.name} — ${sourceZone.provider}. ${sourceZone.licence}. Consultée le ${new Date().toLocaleDateString('fr-FR')}.`,
+    );
+    sourceEntries.push(
+      `${SOURCES.contoursCommunes.name} — ${SOURCES.contoursCommunes.provider}. Licence : ${SOURCES.contoursCommunes.licence}.`,
+    );
+  }
+  wrap.append(sourceNote(sourceEntries));
 
   container.replaceChildren(wrap);
 
@@ -375,11 +391,15 @@ async function loadSector(school, container) {
   const button = el('button', {
     class: 'show-more',
     type: 'button',
-    html: `${icons.map}<span>Tracer les voies du secteur sur la carte (indicatif)</span>`,
+    html: `${icons.map}<span>Retracer les voies du secteur (indicatif)</span>`,
   });
   button.addEventListener('click', () => traceSector(groups, school, button));
   actions.append(button);
   container.append(actions);
+
+  /* Tracé automatique dès l'ouverture de la fiche : la carte est créée à
+   * la fin du rendu, on diffère donc le tracé d'un tour de boucle. */
+  setTimeout(() => traceSector(groups, school, button), 0);
 
   container.append(
     el('p', {
@@ -394,6 +414,83 @@ async function loadSector(school, container) {
 /**
  * Géocode les voies du secteur et en trace une ligne sur la carte.
  */
+/**
+ * Contour de la sectorisation d'un lycée (départements à zone de desserte
+ * publiée et intégrée : 77, 78, 91, 92, 95) : toutes les communes dont au
+ * moins une règle désigne ce lycée sont tracées d'après le découpage
+ * administratif officiel (geo.api.gouv.fr, Licence Ouverte 2.0). Le
+ * contour regroupe la sectorisation publiée ; la règle exacte voie par
+ * voie reste celle du document source.
+ */
+function buildContourLycee(school) {
+  const dep = normaliseDepartement(school.codeDepartement);
+  if (!['77', '78', '91', '92', '95'].includes(dep)) return null;
+  const box = el('div', { class: 'local-data' }, [
+    el('p', { class: 'local-data__title', text: 'Sectorisation publiée' }),
+    el('div', { class: 'local-data__body' }, [
+      el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+      el('span', { class: 'small muted', text: 'Recherche du contour de la zone desservie…' }),
+    ]),
+  ]);
+  (async () => {
+    const body = box.querySelector('.local-data__body');
+    try {
+      const url = new URL(`assets/data/zones-desserte-${dep}.json`, document.baseURI);
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('fichier absent');
+      const data = await res.json();
+      const { communes, voies } = communesServeesPourLycee(data, school.nom, school.commune);
+      if (!communes.length) {
+        body.replaceChildren(
+          el('p', {
+            class: 'small muted',
+            text: "Ce lycée n'apparaît pas dans la sectorisation publiée du département.",
+          }),
+        );
+        return;
+      }
+      const { shapes, trouvees } = await contoursCommunes(communes, dep, { cap: 40 });
+      if (shapes.length && map?.addPolygons) {
+        map.addPolygons(shapes);
+        const points = [{ lat: school.lat, lon: school.lon }];
+        shapes.forEach((ring) => {
+          for (let i = 0; i < ring.length; i += 20) {
+            const [lon, lat] = ring[i];
+            points.push({ lat, lon });
+          }
+        });
+        map.invalidateSize();
+        map.fitTo(points, { padding: 36, maxZoom: 12 });
+        body.replaceChildren(
+          el('p', {
+            class: 'small',
+            html: `Contour officiel tracé sur la carte : ${communes.length} communes desservies${
+              trouvees < communes.length ? ` (contour affiché pour ${trouvees} d'entre elles)` : ''
+            } (${voies} règle(s) de la sectorisation publiée${
+              data.meta?.rentree ? `, rentrée ${data.meta.rentree}` : ''
+            }) — <a href="https://geo.api.gouv.fr/" target="_blank" rel="noopener noreferrer">service de géographie geo.api.gouv.fr</a>, Licence Ouverte 2.0.`,
+          }),
+        );
+      } else {
+        body.replaceChildren(
+          el('p', {
+            class: 'small muted',
+            text: `${communes.length} communes desservies d'après la sectorisation publiée ; le contour géographique n'a pas pu être chargé.`,
+          }),
+        );
+      }
+    } catch {
+      body.replaceChildren(
+        el('p', {
+          class: 'small muted',
+          text: 'Sectorisation publiée indisponible pour ce département — voir les liens officiels ci-dessus.',
+        }),
+      );
+    }
+  })();
+  return box;
+}
+
 /**
  * Données locales de sectorisation publiées sur data.gouv.fr pour la
  * commune de l'établissement (mairies, départements, intercommunalités).

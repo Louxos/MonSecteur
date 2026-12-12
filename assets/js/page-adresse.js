@@ -12,6 +12,8 @@ import {
   schoolsInCommune,
   sectorRecordsForCommune,
   searchLocalSectorDatasets,
+  nearestSchools,
+  lyceesParNom,
 } from './api.js';
 import {
   isOccitanieDepartement,
@@ -25,7 +27,7 @@ import {
   normaliseNomParis,
   secteurParis,
 } from './paris.js';
-import { zoneDessertePourAdresse } from './versailles.js';
+import { zoneDessertePourAdresse, appareillerLycee } from './versailles.js';
 import { traceSectorStreets } from './sector-trace.js';
 import { matchSector, describeRecord } from './sector.js';
 import { createAddressAutocomplete } from './autocomplete.js';
@@ -39,6 +41,7 @@ import {
   noticeBox,
   sourceNote,
   distanceKm,
+  trierParDistance,
 } from './cards.js';
 import { pushHistorique } from './storage.js';
 
@@ -322,15 +325,55 @@ function buildParisEcolePartagee(res, type) {
 }
 
 /**
+ * Règles « zone de desserte » résolues contre l'annuaire : un lycée publié
+ * par la règle n'est affiché que s'il existe réellement dans l'Annuaire de
+ * l'Éducation nationale (d'abord dans la commune de l'adresse, puis
+ * nationalement). Une règle sans établissement identifiable est écartée —
+ * jamais affichée comme une certitude.
+ *
+ * @returns {Promise<{confirmes: Array<{regle: object, school: object}>, fantomes: number}>}
+ */
+async function resoudreLyceesZoneDesserte(lyceesRegle, locaux) {
+  const confirmes = [];
+  let fantomes = 0;
+  for (const regle of lyceesRegle || []) {
+    let school = appareillerLycee(regle.nom, regle.ville, locaux);
+    if (!school) {
+      const nationaux = await lyceesParNom(regle.nom);
+      school = appareillerLycee(regle.nom, regle.ville, nationaux);
+    }
+    if (school) {
+      confirmes.push({ regle, school });
+    } else {
+      fantomes += 1;
+    }
+  }
+  return { confirmes, fantomes };
+}
+
+/**
  * Bloc « lycée de secteur » d'après la zone de desserte publiée par le
  * rectorat de l'académie de Versailles (SAIO) — document administratif
  * extrait fidèlement (L321-2 CRPA), sans donnée personnelle.
+ *
+ * Seuls les lycées identifiables dans l'annuaire sont présentés ; les
+ * règles sans établissement réel sont comptées et signalées honnêtement.
  */
-function buildZoneDesserteResult(result, lycees) {
+function buildZoneDesserteResult(result, resolution) {
   const cell = el('div');
   const date = new Date().toLocaleDateString('fr-FR');
   const meta = result.meta || {};
-  const labels = result.lycees.map((l) => (l.ville ? `${l.nom} (${l.ville})` : l.nom));
+  const { confirmes, fantomes } = resolution || { confirmes: [], fantomes: 0 };
+  if (!confirmes.length) {
+    cell.append(
+      noticeBox(
+        "La zone de desserte publiée désigne un ou des lycées que l'Annuaire de l'Éducation nationale ne permet pas d'identifier avec certitude : à confirmer auprès du rectorat.",
+        { variant: 'warn', title: 'Lycée de secteur : à confirmer' },
+      ),
+    );
+    return cell;
+  }
+  const labels = confirmes.map(({ regle }) => (regle.ville ? `${regle.nom} (${regle.ville})` : regle.nom));
   cell.append(
     confidenceBlock('confirmed', {
       title: 'Lycée de secteur — zone de desserte',
@@ -338,37 +381,16 @@ function buildZoneDesserteResult(result, lycees) {
       details:
         `Source : « ${meta.titre || 'Zone de desserte en fonction du domicile de résidence des élèves'} », département ${meta.departement || '?'} — ${meta.organisme || 'Rectorat de l’académie de Versailles (SAIO)'}` +
         `${meta.rentree ? `, rentrée ${meta.rentree}` : ''}${meta.genere ? `, document généré le ${meta.genere}` : ''}. ` +
-        `Document administratif réutilisé conformément à l'article L321-2 du CRPA, sans altération. Consulté le ${date}.`,
+        `Document administratif réutilisé conformément à l'article L321-2 du CRPA, sans altération. Consulté le ${date}.` +
+        (fantomes
+          ? ` ${fantomes} autre(s) lycée(s) de la règle n'ont pas pu être identifiés dans l'annuaire et ne sont pas affichés.`
+          : ''),
     }),
   );
   const group = el('div');
-  group.append(groupHeader('Lycée de secteur', result.lycees.length));
-  result.lycees.forEach((l) => {
-    const nomCible = normaliseNomParis(l.nom);
-    const candidats = (lycees || []).filter((s) => {
-      const n = normaliseNomParis(s.nom);
-      return n && nomCible && (n === nomCible || n.includes(nomCible) || nomCible.includes(n));
-    });
-    const school =
-      (l.ville &&
-        candidats.find((s) => normaliseNomParis(s.ville) === normaliseNomParis(l.ville))) ||
-      candidats[0] ||
-      null;
-    if (school) {
-      group.append(schoolCard(school, { role: 'sector', badge: 'Zone de desserte' }));
-    } else {
-      group.append(
-        el('div', { class: 'list-item' }, [
-          el('div', { class: 'list-item__body' }, [
-            el('p', { class: 'list-item__title', text: l.ville ? `Lycée ${l.nom} (${l.ville})` : `Lycée ${l.nom}` }),
-            el('p', {
-              class: 'list-item__meta',
-              text: 'Établissement de la zone de desserte publiée par le rectorat de l’académie de Versailles',
-            }),
-          ]),
-        ]),
-      );
-    }
+  group.append(groupHeader('Lycée de secteur', confirmes.length));
+  confirmes.forEach(({ school }) => {
+    group.append(schoolCard(school, { role: 'sector', badge: 'Zone de desserte' }));
   });
   cell.append(group);
   return cell;
@@ -699,6 +721,56 @@ async function renderResults(address, schools, sector) {
       }),
     );
     collegeBlock.append(buildLocalData(address.city));
+    /* Repli de repérage : les collèges publics les plus proches — jamais
+     * présentés comme un secteur (la proximité ne vaut pas sectorisation). */
+    const collegesLocaux = schools.filter((s) => s.level === 'college' && s.isPublic);
+    if (collegesLocaux.length) {
+      const group = el('div');
+      group.append(groupHeader('Collèges publics les plus proches', collegesLocaux.length));
+      trierParDistance(collegesLocaux, address)
+        .slice(0, PREVIEW_COUNT)
+        .forEach((school) => {
+          group.append(
+            schoolCard(school, {
+              role: 'other',
+              badge: 'Collège public le plus proche (à vol d’oiseau)',
+              distanceKm: distanceKm(address, school),
+            }),
+          );
+        });
+      collegeBlock.append(group);
+    } else {
+      const group = el('div');
+      group.append(
+        el('p', { class: 'small muted', text: 'Collèges publics les plus proches (repérage, à vol d’oiseau)…' }),
+      );
+      const proches = await nearestSchools({
+        lat: address.lat,
+        lon: address.lon,
+        where: 'type_etablissement = "Collège"',
+        limit: 5,
+      });
+      if (proches.length) {
+        group.replaceChildren(groupHeader('Collèges publics les plus proches', proches.length));
+        proches.forEach((school) => {
+          group.append(
+            schoolCard(school, {
+              role: 'other',
+              badge: 'Collège public le plus proche (à vol d’oiseau)',
+              distanceKm: distanceKm(address, school),
+            }),
+          );
+        });
+      } else {
+        group.replaceChildren(
+          el('p', {
+            class: 'small muted',
+            text: "Aucun collège public référencé à proximité (25 km) dans l'Annuaire de l'Éducation nationale.",
+          }),
+        );
+      }
+      collegeBlock.append(group);
+    }
     const dep = normaliseDepartement(address.depcode);
     if (DEPARTEMENTS_NON_COUVERTS[dep]) {
       collegeBlock.append(
@@ -790,7 +862,8 @@ async function renderResults(address, schools, sector) {
     group.append(
       groupHeader('Écoles du premier degré', maternelle.length + elementaire.length),
     );
-    const ecoles = [...maternelle, ...elementaire];
+    /* Du plus proche au plus loin : un simple repérage, jamais un secteur. */
+    const ecoles = trierParDistance([...maternelle, ...elementaire], address);
     const ecolesVisibles = ecoles.slice(0, PREVIEW_COUNT);
     ecolesVisibles.forEach((school) => {
       group.append(
@@ -817,11 +890,23 @@ async function renderResults(address, schools, sector) {
   }
 
   /* --- Lycées ------------------------------------------------------ */
-  if (lycees.length) {
+  /* Résolution des règles de desserte : un lycée publié par la règle
+   * n'est affiché que s'il existe dans l'Annuaire de l'Éducation
+   * nationale — une règle fantôme est écartée, jamais montrée. */
+  let zoneResolution = null;
+  if (zoneDesserte?.disponible && zoneDesserte.lycees?.length) {
+    zoneResolution = await resoudreLyceesZoneDesserte(zoneDesserte.lycees, lycees);
+    if (!zoneResolution.confirmes.length) {
+      zoneDesserte = { ...zoneDesserte, status: 'unresolved' };
+    }
+    state.zoneDesserte = zoneDesserte;
+  }
+  const lyceeConfirme =
+    (lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous')) ||
+    (zoneDesserte && zoneDesserte.status === 'confirmed');
+
+  {
     const block = el('section', { class: 'result-group' });
-    const lyceeConfirme =
-      (lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous')) ||
-      (zoneDesserte && zoneDesserte.status === 'confirmed');
     if (!lyceeConfirme) {
       const outil = outilLyceePourDepartement(address.depcode);
       block.append(
@@ -853,30 +938,70 @@ async function renderResults(address, schools, sector) {
       block.append(buildLyceeSectorResult(lyceeResult, lycees));
     }
     if (zoneDesserte?.disponible) {
-      block.append(buildZoneDesserteResult(zoneDesserte, lycees));
+      block.append(buildZoneDesserteResult(zoneDesserte, zoneResolution));
     }
-    const group = el('div');
-    group.append(groupHeader('Lycées de la commune', lycees.length));
-    const visibles = lycees.slice(0, PREVIEW_COUNT);
-    visibles.forEach((school) => {
-      group.append(
-        schoolCard(school, {
-          role: 'other',
-          badge: 'Lycée de la commune',
-          distanceKm: distanceKm(address, school),
-        }),
-      );
-    });
-    if (lycees.length > PREVIEW_COUNT) {
-      group.append(
-        buildShowMore(lycees.slice(PREVIEW_COUNT), group, {
-          role: 'other',
-          badge: 'Lycée de la commune',
-          address,
-        }),
-      );
+
+    /* Le secteur est établi : les « autres possibilités » ne sont pas
+     * affichées — une liste générique semblerait les remettre en cause. */
+    if (!lyceeConfirme) {
+      const group = el('div');
+      if (lycees.length) {
+        /* Lycées de la commune, du plus proche au plus loin. */
+        group.append(groupHeader('Lycées les plus proches', lycees.length));
+        const tries = trierParDistance(lycees, address);
+        tries.slice(0, PREVIEW_COUNT).forEach((school) => {
+          group.append(
+            schoolCard(school, {
+              role: 'other',
+              badge: 'Lycée de la commune',
+              distanceKm: distanceKm(address, school),
+            }),
+          );
+        });
+        if (tries.length > PREVIEW_COUNT) {
+          group.append(
+            buildShowMore(tries.slice(PREVIEW_COUNT), group, {
+              role: 'other',
+              badge: 'Lycée de la commune',
+              address,
+            }),
+          );
+        }
+      } else {
+        /* Aucun lycée dans la commune : les publics les plus proches,
+         * à titre de repérage — jamais présentés comme un secteur. */
+        group.append(
+          el('p', { class: 'small muted', text: 'Lycées publics les plus proches (repérage, à vol d’oiseau)…' }),
+        );
+        const proches = await nearestSchools({
+          lat: address.lat,
+          lon: address.lon,
+          where: 'type_etablissement = "Lycée"',
+          limit: 5,
+        });
+        if (proches.length) {
+          group.replaceChildren(groupHeader('Lycées publics les plus proches', proches.length));
+          proches.forEach((school) => {
+            group.append(
+              schoolCard(school, {
+                role: 'other',
+                badge: 'Lycée public le plus proche (à vol d’oiseau)',
+                distanceKm: distanceKm(address, school),
+              }),
+            );
+          });
+        } else {
+          group.replaceChildren(
+            el('p', {
+              class: 'small muted',
+              text: "Aucun lycée public référencé à proximité (25 km) dans l'Annuaire de l'Éducation nationale.",
+            }),
+          );
+        }
+      }
+      block.append(group);
     }
-    block.append(group);
+
     if (
       (lyceeResult && lyceeResult.status === 'confirmed') ||
       (zoneDesserte && zoneDesserte.status === 'confirmed')
@@ -889,10 +1014,10 @@ async function renderResults(address, schools, sector) {
     }
   }
 
-  if (!maternelle.length && !elementaire.length && !lycees.length) {
+  if (!maternelle.length && !elementaire.length) {
     restWrap.append(
       noticeBox(
-        "Aucun établissement scolaire public ou privé n'est référencé dans l'Annuaire de l'Éducation nationale pour cette commune. L'adresse a peut-être été mal interprétée.",
+        "Aucune école n'est référencée dans l'Annuaire de l'Éducation nationale pour cette commune. L'adresse a peut-être été mal interprétée.",
         { variant: 'warn' },
       ),
     );
