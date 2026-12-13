@@ -68,6 +68,8 @@ const state = {
   lyceeOccitanie: false,
   parisSecteurs: false,
   zoneDesserte: null,
+  zoneResolution: null,
+  lyceeSecteur: null,
 };
 
 const dom = {};
@@ -207,6 +209,8 @@ async function runSearch(address) {
   state.lyceeOccitanie = false;
   state.parisSecteurs = false;
   state.zoneDesserte = null;
+  state.zoneResolution = null;
+  state.lyceeSecteur = null;
   dom.results.hidden = false;
   dom.summary.replaceChildren();
   dom.summary.hidden = false;
@@ -894,7 +898,14 @@ async function renderResults(address, schools, sector) {
       zoneDesserte = { ...zoneDesserte, status: 'unresolved' };
     }
     state.zoneDesserte = zoneDesserte;
+    state.zoneResolution = zoneResolution;
   }
+  /* Pour la carte : les lycées de secteur établis (Occitanie) — les
+   * zones de desserte sont portées par state.zoneResolution. */
+  state.lyceeSecteur =
+    lyceeResult && lyceeResult.disponible
+      ? { status: lyceeResult.status, rnne: lyceeResult.rnne || [] }
+      : null;
   const lyceeConfirme =
     (lyceeResult && (lyceeResult.status === 'confirmed' || lyceeResult.status === 'ambiguous')) ||
     (zoneDesserte && zoneDesserte.status === 'confirmed');
@@ -1132,10 +1143,18 @@ function renderMap(address, schools, sector) {
   /* Vert = secteur certain (initiale du niveau). Ambre = secteur partagé
    * (choix possible, à confirmer). Les autres établissements sont masqués
    * par défaut : un bouton discret sous la carte les révèle. On ne
-   * présente jamais un choix comme une certitude. */
-  const isConfirmed = sector?.status === 'confirmed';
-  const confirmedRnne = new Set(isConfirmed ? sector.rnne : []);
-  const sharedRnne = new Set(sector?.status === 'ambiguous' ? sector.rnne : []);
+   * présente jamais un choix comme une certitude.
+   * Secteurs établis pour les lycées : zones de desserte résolues
+   * (académie de Versailles, Seine-et-Marne) et carte scolaire Occitanie. */
+  const confirmedRnne = new Set([
+    ...(sector?.status === 'confirmed' ? sector.rnne : []),
+    ...(state.lyceeSecteur?.status === 'confirmed' ? state.lyceeSecteur.rnne : []),
+    ...((state.zoneResolution?.confirmes || []).map(({ school }) => school?.uai).filter(Boolean)),
+  ]);
+  const sharedRnne = new Set([
+    ...(sector?.status === 'ambiguous' ? sector.rnne : []),
+    ...(state.lyceeSecteur?.status === 'ambiguous' ? state.lyceeSecteur.rnne : []),
+  ]);
 
   /** Initiale du niveau affichée dans le pin : C, L, EP, EM. */
   const lettresNiveau = (s) => {
@@ -1159,7 +1178,11 @@ function renderMap(address, schools, sector) {
       const tag =
         confirmed
           ? '<span class="tag tag--confirm">' +
-            (school.level === 'college' ? 'Collège de secteur' : 'Établissement de secteur') +
+            (school.level === 'college'
+              ? 'Collège de secteur'
+              : school.level === 'lycee'
+                ? 'Lycée de secteur'
+                : 'Établissement de secteur') +
             '</span>'
           : shared
             ? '<span class="tag tag--partiel">Secteur partagé — à confirmer</span>'
@@ -1184,6 +1207,28 @@ function renderMap(address, schools, sector) {
         autres.push(markerConfig);
       }
     });
+
+  /* Lycées de secteur résolus hors de la commune (règle communale ou
+   * multi-communes) : ils ne figurent pas dans la liste communale —
+   * on les ajoute explicitement, verts, pour que le secteur soit visible. */
+  const dejaAffiches = new Set(schools.map((s) => s.uai));
+  (state.zoneResolution?.confirmes || []).forEach(({ school }) => {
+    if (!school || typeof school.lat !== 'number' || dejaAffiches.has(school.uai)) return;
+    state.map.addMarker({
+      lat: school.lat,
+      lon: school.lon,
+      kind: 'sector',
+      label: lettresNiveau(school),
+      title: school.nom,
+      html: popupContent({
+        url: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
+        title: school.nom,
+        meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
+        tag: '<span class="tag tag--confirm">Lycée de secteur</span>',
+      }),
+    });
+    pointsVisibles.push({ lat: school.lat, lon: school.lon });
+  });
 
   /* Périmètres officiels (Occitanie, Paris) collectés pendant le rendu. */
   if (state.sectorShapes?.length) {

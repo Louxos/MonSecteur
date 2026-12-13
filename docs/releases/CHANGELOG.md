@@ -20,6 +20,12 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.12.1] — 2026-12-10
+
+### Corrigé
+
+- **Icône du lycée de secteur sur la carte** : le lycée établi par une zone de desserte (académie de Versailles, Seine-et-Marne) ou par la carte scolaire Occitanie apparaissait en bleu (« autre établissement »), voire masqué, au lieu du pin vert de secteur — il est désormais vert avec l'initiale L et la mention « Lycée de secteur », y compris lorsque le lycée se situe dans une autre commune que l'adresse (marqueur ajouté explicitement).
+
 ## [0.12.0] — 2026-12-10
 
 ### Ajouté
