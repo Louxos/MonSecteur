@@ -98,7 +98,11 @@ export async function zoneDessertePourAdresse(address) {
   if (!ZONES_DESERTE_DEPARTEMENTS.includes(dep) || !address?.city) return null;
   try {
     const url = new URL(`assets/data/zones-desserte-${dep}.json`, document.baseURI);
-    const res = await fetch(url);
+    const res = await fetch(url, {
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+        ? AbortSignal.timeout(5000)
+        : undefined,
+    });
     if (!res.ok) return null;
     const data = await res.json();
     const lycees = matchZoneDesserte(data, address.city, address.street || '', {
@@ -201,7 +205,14 @@ export async function contoursCommunes(communes, departement, { cap = 30, signal
       const url =
         `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(nom)}` +
         `&departement=${encodeURIComponent(departement)}&fields=nom,contour&format=json`;
-      const res = await fetch(url, { signal });
+      /* Délai borné : le contour est un plus, jamais un blocage. */
+      const res = await fetch(url, {
+        signal:
+          signal ||
+          (typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+            ? AbortSignal.timeout(8000)
+            : undefined),
+      });
       if (!res.ok) return null;
       const liste = await res.json();
       const cible = cleZone(nom);

@@ -340,6 +340,7 @@ export async function nearestSchools({
   where = '',
   limit = 5,
   radiusM = 25000,
+  timeout = 15000,
   signal,
 } = {}) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
@@ -351,7 +352,7 @@ export async function nearestSchools({
     limit,
   });
   try {
-    const data = await fetchJSON(url, { signal });
+    const data = await fetchJSON(url, { signal, timeout });
     return (data?.results || []).map(normaliseSchool);
   } catch {
     return []; // repli : l'aide au repérage ne bloque jamais la page
@@ -366,7 +367,7 @@ export async function nearestSchools({
  * @param {string} nom  nom publié dans la règle (ex. « JEAN JAURES »)
  * @param {object} options { limit, signal }
  */
-export async function lyceesParNom(nom, { limit = 25, signal } = {}) {
+export async function lyceesParNom(nom, { limit = 25, timeout = 15000, signal } = {}) {
   const q = String(nom || '').trim();
   if (q.length < 2) return [];
   const url = odsUrl(SOURCES.annuaire.dataset, {
@@ -375,7 +376,7 @@ export async function lyceesParNom(nom, { limit = 25, signal } = {}) {
     limit,
   });
   try {
-    const data = await fetchJSON(url, { signal });
+    const data = await fetchJSON(url, { signal, timeout });
     return (data?.results || []).map(normaliseSchool);
   } catch {
     return [];

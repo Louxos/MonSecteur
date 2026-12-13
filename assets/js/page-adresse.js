@@ -326,23 +326,45 @@ function buildParisEcolePartagee(res, type) {
  * nationalement). Une règle sans établissement identifiable est écartée —
  * jamais affichée comme une certitude.
  *
+ * Les recherches nationales sont faites **en parallèle** et avec un délai
+ * borné : l'API peut être lente ou saturée — la page ne doit jamais rester
+ * en attente plus de quelques secondes.
+ *
  * @returns {Promise<{confirmes: Array<{regle: object, school: object}>, fantomes: number}>}
  */
 async function resoudreLyceesZoneDesserte(lyceesRegle, locaux) {
   const confirmes = [];
-  let fantomes = 0;
+  const aChercher = [];
   for (const regle of lyceesRegle || []) {
-    let school = appareillerLycee(regle.nom, regle.ville, locaux);
-    if (!school) {
-      const nationaux = await lyceesParNom(regle.nom);
-      school = appareillerLycee(regle.nom, regle.ville, nationaux);
-    }
+    const school = appareillerLycee(regle.nom, regle.ville, locaux);
     if (school) {
-      confirmes.push({ regle, school });
+      confirmes.push({ regle, school, ordre: confirmes.length + aChercher.length });
+    } else {
+      aChercher.push(regle);
+    }
+  }
+  const LIMITE_RECHERCHES = 8;
+  const DELAI_MS = 7000;
+  const resultats = await Promise.all(
+    aChercher.slice(0, LIMITE_RECHERCHES).map((regle, i) =>
+      lyceesParNom(regle.nom, { timeout: DELAI_MS })
+        .then((candidats) => ({ regle, candidats }))
+        .catch(() => ({ regle, candidats: [] }))
+        .then(({ regle, candidats }) => {
+          const school = appareillerLycee(regle.nom, regle.ville, candidats);
+          return { regle, school, ordre: confirmes.length + i };
+        }),
+    ),
+  );
+  let fantomes = Math.max(0, aChercher.length - LIMITE_RECHERCHES);
+  for (const { regle, school, ordre } of resultats) {
+    if (school) {
+      confirmes.push({ regle, school, ordre });
     } else {
       fantomes += 1;
     }
   }
+  confirmes.sort((a, b) => a.ordre - b.ordre);
   return { confirmes, fantomes };
 }
 

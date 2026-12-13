@@ -20,6 +20,17 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.12.2] — 2026-12-10
+
+### Corrigé
+
+- **Recherche bloquée à l'infini** : la résolution des lycées de secteur hors commune interrogeait l'annuaire national **règle par règle et en série** (jusqu'à 15 s chacune) — sur un service lent, la page restait en chargement une minute ou plus. Les recherches sont désormais **parallèles** avec un délai borné à 7 s (8 recherches maximum), et les replis « établissements les plus proches » respectent le même délai : la page s'affiche toujours en quelques secondes, même quand le service officiel rame.
+- Ajout d'un délai d'attente maximal (5-8 s) sur les requêtes sans délai : chargement des fichiers de sectorisation locaux et contours de communes geo.api.gouv.fr.
+
+### Ajouté
+
+- **Test de bout en bout** (jsdom) : saisie d'une adresse → la liste complète doit s'afficher en moins de 12 s avec collège et lycée de secteur — garde-fou anti-régression contre tout blocage de rendu.
+
 ## [0.12.1] — 2026-12-10
 
 ### Corrigé

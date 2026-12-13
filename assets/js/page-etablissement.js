@@ -436,7 +436,11 @@ function buildContourLycee(school) {
     const body = box.querySelector('.local-data__body');
     try {
       const url = new URL(`assets/data/zones-desserte-${dep}.json`, document.baseURI);
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+          ? AbortSignal.timeout(5000)
+          : undefined,
+      });
       if (!res.ok) throw new Error('fichier absent');
       const data = await res.json();
       const { communes, voies } = communesServeesPourLycee(data, school.nom, school.commune);
