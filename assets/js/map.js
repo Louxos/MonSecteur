@@ -47,9 +47,11 @@ export function leafletAvailable() {
 
 function iconFor(kind, label) {
   const cls = `pin pin--${kind}`;
+  /* Deux lettres (EM, EP…) : police réduite pour rester dans le pin. */
+  const style = String(label || '').length > 1 ? ' style="font-size:10px;letter-spacing:-0.02em"' : '';
   return window.L.divIcon({
     className: 'monecteur-marker',
-    html: `<span class="${cls}"><span>${label}</span></span>`,
+    html: `<span class="${cls}"><span${style}>${label}</span></span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 30],
     popupAnchor: [0, -28],

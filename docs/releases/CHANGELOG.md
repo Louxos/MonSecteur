@@ -20,6 +20,17 @@ Les changements notables sont consignés du plus récent au plus ancien. Les ver
 ### Sécurité
 - [À compléter]
 
+## [0.12.0] — 2026-12-10
+
+### Ajouté
+
+- **Bouton « Afficher les autres établissements »** sous la carte : les écoles, collèges et lycées **hors secteur** sont masqués par défaut ; le bouton discret les révèle (avec leur nombre) puis permet de les masquer à nouveau, et la carte se recadre en conséquence.
+
+### Modifié
+
+- **Icônes de la carte lissées** : chaque marqueur porte l'initiale de son niveau — C (collège), L (lycée), EP (école élémentaire/primaire), EM (école maternelle) ; les établissements de secteur restent verts, les autres sont bleu marine, le secteur partagé reste ambre.
+- **Bandeaux de confirmation supprimés** quand le secteur est établi (collège, lycée par zone de desserte, lycée Occitanie, écoles parisiennes confirmées) : le résultat est direct — titre de groupe et badge « Secteur de rattachement » / « Zone de desserte » — la source complète restant documentée dans « Sources des données » ; les bandeaux « à confirmer » et « non déterminable » sont conservés.
+
 ## [0.11.0] — 2026-12-10
 
 ### Ajouté

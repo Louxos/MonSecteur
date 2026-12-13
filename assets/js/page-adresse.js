@@ -264,17 +264,8 @@ async function runSearch(address) {
 function buildParisEcoleConfirmee(res, type, ecoles) {
   const cell = el('div');
   const label = type === 'maternelle' ? 'École maternelle' : 'École élémentaire';
-  const date = new Date().toLocaleDateString('fr-FR');
-  const source =
-    'Source : « Secteurs scolaires » de la Ville de Paris (Direction des Affaires Scolaires, DASCO), ' +
-    `année scolaire ${res.annee}. Licence ODbL. Consultée le ${date}.`;
-  cell.append(
-    confidenceBlock('confirmed', {
-      title: `${label} de secteur confirmée`,
-      message: `Votre adresse est rattachée à « ${res.etablissements[0].nom } » par la sectorisation publiée de la Ville de Paris.`,
-      details: source,
-    }),
-  );
+  /* Lissé : pas de bandeau de confirmation — titre de groupe et badges
+   * portent l'information ; la source reste dans « Sources des données ». */
   const group = el('div');
   group.append(groupHeader(`${label} de secteur`, res.etablissements.length));
   res.etablissements.forEach((etab) => {
@@ -361,7 +352,6 @@ async function resoudreLyceesZoneDesserte(lyceesRegle, locaux) {
  */
 function buildZoneDesserteResult(result, resolution) {
   const cell = el('div');
-  const date = new Date().toLocaleDateString('fr-FR');
   const meta = result.meta || {};
   const { confirmes, fantomes } = resolution || { confirmes: [], fantomes: 0 };
   if (!confirmes.length) {
@@ -373,26 +363,29 @@ function buildZoneDesserteResult(result, resolution) {
     );
     return cell;
   }
-  const labels = confirmes.map(({ regle }) => (regle.ville ? `${regle.nom} (${regle.ville})` : regle.nom));
-  cell.append(
-    confidenceBlock('confirmed', {
-      title: 'Lycée de secteur — zone de desserte',
-      message: `Votre adresse relève de la zone de desserte : ${labels.join(' · ')}.`,
-      details:
-        `Source : « ${meta.titre || 'Zone de desserte en fonction du domicile de résidence des élèves'} », département ${meta.departement || '?'} — ${meta.organisme || 'Rectorat de l’académie de Versailles (SAIO)'}` +
-        `${meta.rentree ? `, rentrée ${meta.rentree}` : ''}${meta.genere ? `, document généré le ${meta.genere}` : ''}. ` +
-        `Document administratif réutilisé conformément à l'article L321-2 du CRPA, sans altération. Consulté le ${date}.` +
-        (fantomes
-          ? ` ${fantomes} autre(s) lycée(s) de la règle n'ont pas pu être identifiés dans l'annuaire et ne sont pas affichés.`
-          : ''),
-    }),
-  );
+  /* Lissé : pas de bandeau de confirmation — le titre de groupe et le
+   * badge « Zone de desserte » portent l'information ; la source complète
+   * reste documentée dans « Sources des données » (L321-2 CRPA). */
   const group = el('div');
   group.append(groupHeader('Lycée de secteur', confirmes.length));
   confirmes.forEach(({ school }) => {
     group.append(schoolCard(school, { role: 'sector', badge: 'Zone de desserte' }));
   });
   cell.append(group);
+  if (fantomes) {
+    const labels = confirmes.map(({ regle }) => (regle.ville ? `${regle.nom} (${regle.ville})` : regle.nom));
+    cell.append(
+      el('details', { class: 'small', style: 'margin-top:.5rem' }, [
+        el('summary', { text: `Précision : ${fantomes} lycée(s) de la règle non identifié(s) dans l'annuaire` }),
+        el('p', {
+          text:
+            `Règle publiée : ${labels.join(' · ')} — ces établissements ne sont pas affichés. ` +
+            `Source : « ${meta.titre || 'Zone de desserte en fonction du domicile de résidence des élèves'} », département ${meta.departement || '?'}` +
+            `${meta.rentree ? `, rentrée ${meta.rentree}` : ''} — document administratif réutilisé conformément à l'article L321-2 du CRPA.`,
+        }),
+      ]),
+    );
+  }
   return cell;
 }
 
@@ -410,15 +403,15 @@ function buildLyceeSectorResult(result, lycees) {
     date + '. Les périmètres tracés sur la carte suivent la donnée officielle publiée.';
   if (result.status === 'confirmed' || result.status === 'ambiguous') {
     const confirmed = result.status === 'confirmed';
-    cell.append(
-      confidenceBlock(confirmed ? 'confirmed' : 'partial', {
-        title: confirmed ? 'Lycée de secteur confirmé' : 'Secteur partagé entre plusieurs lycées',
-        message: confirmed
-          ? `Votre adresse est rattachée à « ${result.lycees[0].nom} » par la carte scolaire officielle publiée.`
-          : 'Plusieurs lycées se partagent le secteur de votre adresse (secteur multi-lycées) : à confirmer.',
-        details: source,
-      }),
-    );
+    if (!confirmed) {
+      cell.append(
+        confidenceBlock('partial', {
+          title: 'Secteur partagé entre plusieurs lycées',
+          message: 'Plusieurs lycées se partagent le secteur de votre adresse (secteur multi-lycées) : à confirmer.',
+          details: source,
+        }),
+      );
+    }
     const schoolsByUai = new Map(lycees.map((s) => [s.uai, s]));
     const group = el('div');
     group.append(groupHeader('Lycée de secteur', result.rnne.length));
@@ -629,18 +622,19 @@ async function renderResults(address, schools, sector) {
       .filter(Boolean);
     const unknownColleges = sector.rnne.filter((rne) => !schoolsByUai.has(rne));
 
-    collegeBlock.append(
-      confidenceBlock(sector.status === 'confirmed' ? 'confirmed' : 'partial', {
-        title:
-          sector.status === 'confirmed'
-            ? 'Collège de secteur confirmé'
-            : 'Secteur partagé par plusieurs collèges',
-        message: sector.reason,
-        details:
-          'Rattachement établi par la carte scolaire des collèges publics (ministère de l’Éducation nationale) à partir du numéro et de la parité de votre voie. Consultée le ' +
-          new Date().toLocaleDateString('fr-FR') + '.',
-      }),
-    );
+    /* Lissé : quand le secteur est confirmé, pas de bandeau — le titre
+     * « Collège de secteur » et le badge portent déjà l'information. */
+    if (sector.status === 'ambiguous') {
+      collegeBlock.append(
+        confidenceBlock('partial', {
+          title: 'Secteur partagé par plusieurs collèges',
+          message: sector.reason,
+          details:
+            'Rattachement établi par la carte scolaire des collèges publics (ministère de l’Éducation nationale) à partir du numéro et de la parité de votre voie. Consultée le ' +
+            new Date().toLocaleDateString('fr-FR') + '.',
+        }),
+      );
+    }
 
     const group = el('div');
     group.append(groupHeader('Collège de secteur', colleges.length || unknownColleges.length));
@@ -1111,7 +1105,7 @@ function renderMap(address, schools, sector) {
           ]),
           el('span', {}, [
             el('span', { class: 'map__dot map__dot--other' }),
-            document.createTextNode('Autres établissements'),
+            document.createTextNode('Autres établissements (cachés)'),
           ]),
         ]),
         el('span', { text: `© OpenStreetMap` }),
@@ -1135,34 +1129,60 @@ function renderMap(address, schools, sector) {
     });
   }
 
-  /* Vert = secteur certain. Ambre = secteur partagé (choix possible, à
-   * confirmer). On ne présente jamais un choix comme une certitude. */
+  /* Vert = secteur certain (initiale du niveau). Ambre = secteur partagé
+   * (choix possible, à confirmer). Les autres établissements sont masqués
+   * par défaut : un bouton discret sous la carte les révèle. On ne
+   * présente jamais un choix comme une certitude. */
   const isConfirmed = sector?.status === 'confirmed';
   const confirmedRnne = new Set(isConfirmed ? sector.rnne : []);
   const sharedRnne = new Set(sector?.status === 'ambiguous' ? sector.rnne : []);
+
+  /** Initiale du niveau affichée dans le pin : C, L, EP, EM. */
+  const lettresNiveau = (s) => {
+    const niveaux = s.levels || [s.level];
+    if (niveaux.includes('maternelle')) return 'EM';
+    if (niveaux.includes('elementaire')) return 'EP';
+    if (s.level === 'college') return 'C';
+    if (s.level === 'lycee') return 'L';
+    return '•';
+  };
+
+  const pointsVisibles = [];
+  if (typeof address.lat === 'number') pointsVisibles.push({ lat: address.lat, lon: address.lon });
+  const autres = [];
+
   schools
     .filter((s) => typeof s.lat === 'number')
     .forEach((school) => {
       const confirmed = confirmedRnne.has(school.uai);
       const shared = sharedRnne.has(school.uai);
-      const kind = confirmed ? 'sector' : shared ? 'shared' : 'other';
-      state.map.addMarker({
+      const tag =
+        confirmed
+          ? '<span class="tag tag--confirm">' +
+            (school.level === 'college' ? 'Collège de secteur' : 'Établissement de secteur') +
+            '</span>'
+          : shared
+            ? '<span class="tag tag--partiel">Secteur partagé — à confirmer</span>'
+            : `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`;
+      const markerConfig = {
         lat: school.lat,
         lon: school.lon,
-        kind,
-        label: confirmed ? 'C' : shared ? '?' : '',
+        kind: confirmed ? 'sector' : shared ? 'shared' : 'other',
+        label: confirmed ? lettresNiveau(school) : shared ? '?' : lettresNiveau(school),
         title: school.nom,
         html: popupContent({
           url: `etablissement.html?uai=${encodeURIComponent(school.uai)}`,
           title: school.nom,
           meta: [school.adresse, school.codePostal, school.commune].filter(Boolean).join(', '),
-          tag: confirmed
-            ? '<span class="tag tag--confirm">Collège de secteur</span>'
-            : shared
-              ? '<span class="tag tag--partiel">Secteur partagé — à confirmer</span>'
-              : `<span class="tag">${escapeHtml(LEVELS[school.level]?.label || 'Établissement')}</span>`,
+          tag,
         }),
-      });
+      };
+      if (confirmed || shared) {
+        state.map.addMarker(markerConfig);
+        pointsVisibles.push({ lat: school.lat, lon: school.lon });
+      } else {
+        autres.push(markerConfig);
+      }
     });
 
   /* Périmètres officiels (Occitanie, Paris) collectés pendant le rendu. */
@@ -1170,9 +1190,37 @@ function renderMap(address, schools, sector) {
     state.map.addPolygons(state.sectorShapes);
   }
 
-  const points = [
-    { lat: address.lat, lon: address.lon },
-    ...schools.filter((s) => typeof s.lat === 'number').map((s) => ({ lat: s.lat, lon: s.lon })),
-  ];
-  state.map.fitTo(points, { padding: 48 });
+  /* Cadrage : adresse et secteur(s) uniquement — les autres ne sont pas
+   * affichés, ils ne doivent pas dicter la vue. */
+  state.map.fitTo(pointsVisibles, { padding: 48, maxZoom: 16 });
+
+  /* Bouton discret : révèle (et masque à nouveau) les autres
+   * établissements — écoles, lycées et collèges hors secteur. */
+  dom.mapBar?.querySelectorAll('.map__toggle-autres').forEach((b) => b.remove());
+  if (autres.length && dom.mapBar) {
+    const bouton = el('button', {
+      class: 'show-more map__toggle-autres',
+      type: 'button',
+      text: `Afficher les autres établissements (${autres.length})`,
+    });
+    let visibles = false;
+    let ajoutes = [];
+    bouton.addEventListener('click', () => {
+      visibles = !visibles;
+      if (visibles) {
+        ajoutes = autres.map((cfg) => state.map.addMarker(cfg));
+        bouton.textContent = 'Masquer les autres établissements';
+        state.map.fitTo(
+          [...pointsVisibles, ...autres.map((a) => ({ lat: a.lat, lon: a.lon }))],
+          { padding: 48 },
+        );
+      } else {
+        ajoutes.forEach((m) => m.remove());
+        ajoutes = [];
+        bouton.textContent = `Afficher les autres établissements (${autres.length})`;
+        state.map.fitTo(pointsVisibles, { padding: 48, maxZoom: 16 });
+      }
+    });
+    dom.mapBar.append(bouton);
+  }
 }
