@@ -1,0 +1,35 @@
+---
+title: Fiche établissement — MonSecteur
+description: Fiche complète d'un établissement scolaire : adresse, commune, coordonnées, site officiel, secteur de rattachement et sources des données.
+nav: recherche-etablissement
+---
+{{> head}}
+</head>
+
+<body>
+{{> header}}
+
+<main id="contenu">
+  <div class="container">
+    <p class="breadcrumb" style="margin-top:1.5rem">
+      <a href="index.html">Accueil</a><span>›</span>
+      <a href="recherche-etablissement.html">Établissements</a><span>›</span>
+      <span id="fiche-crumb">Fiche</span>
+    </p>
+
+    <div id="fiche">
+      <div class="loading-line" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Chargement de la fiche…</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+{{> footer}}
+
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/app.js" type="module"></script>
+<script src="assets/js/page-etablissement.js" type="module"></script>
+</body>
+</html>
